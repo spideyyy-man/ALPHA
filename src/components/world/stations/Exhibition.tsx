@@ -263,11 +263,11 @@ export const Exhibition: React.FC<ExhibitionProps> = ({
                 emissive={finishCfg.ringColor}
                 emissiveIntensity={
                   isHovered || isFocused
-                    ? 3.0
+                    ? 1.4
                     : isActive
-                    ? 2.2
+                    ? 0.95
                     : matches
-                    ? 0.48
+                    ? 0.38
                     : 0.12
                 }
                 toneMapped={false}
