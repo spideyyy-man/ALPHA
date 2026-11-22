@@ -10,86 +10,78 @@ interface WaveFieldProps {
   quality: QualityTier;
 }
 
-const VANE_COUNT = 32;
-
 function smoothstep(e0: number, e1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
 }
 
+/**
+ * PHASE 4 IMMERSIVE ENVIRONMENT: Hybrid Organic Acoustic Bass Landscape
+ * - Primary subject: Continuous smooth organic wave topography displaced by slow GLSL standing/radial bass waves.
+ * - Calm poised focal anchor: Single obsidian-chrome acoustic exciter sphere & restrained hairline horizon ring.
+ * - Zero spinning bar arrays or competing multi-ring distractions.
+ */
 export const WaveField: React.FC<WaveFieldProps> = ({ quality }) => {
   const groupRef = useRef<THREE.Group>(null);
-  const prismRef = useRef<THREE.Group>(null);
-  const ringARef = useRef<THREE.Mesh>(null);
-  const ringBRef = useRef<THREE.Mesh>(null);
-  const ringCRef = useRef<THREE.Mesh>(null);
-  const vanesRef = useRef<THREE.InstancedMesh>(null);
-
+  const beaconRingRef = useRef<THREE.Mesh>(null);
   const seg = QUALITY_PRESETS[quality].terrainSegments;
 
-  const vaneSpecs = useMemo(() => {
-    const specs: { angle: number; phase: number; radius: number }[] = [];
-    for (let i = 0; i < VANE_COUNT; i++) {
-      const angle = (i / VANE_COUNT) * Math.PI * 2;
-      specs.push({ angle, phase: i * 0.35, radius: 6.4 });
-    }
-    return specs;
-  }, []);
-
-  const dummy = useMemo(() => new THREE.Object3D(), []);
-  const vaneColors = useMemo(
-    () =>
-      Array.from({ length: VANE_COUNT }, (_, i) =>
-        new THREE.Color(i % 2 === 0 ? PALETTE.sodium : PALETTE.cobalt)
-      ),
-    []
-  );
-
-  // Mirror-Crisp Concentric Harmonic Dispersion Basin Shader
-  const floorMaterial = useMemo(() => {
+  const terrainMaterial = useMemo(() => {
     return new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
-        uDrive: { value: 0.45 },
-        uDirectivity: { value: new THREE.Vector2(0, 0) },
+        uDrive: { value: 0.4 },
+        uPanX: { value: 0 },
         uSodium: { value: new THREE.Color(PALETTE.sodium) },
-        uCobalt: { value: new THREE.Color(PALETTE.cobalt) },
-        uInk: { value: new THREE.Color(PALETTE.ink) },
+        uCobalt: { value: new THREE.Color('#3b62b8') },
+        uInk: { value: new THREE.Color('#090c12') },
       },
       vertexShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uDrive;
+        uniform float uPanX;
+        varying float vH;
         varying vec3 vW;
+
         void main() {
           vec4 wp = modelMatrix * vec4(position, 1.0);
+          vec2 center = vec2(uPanX * 3.5, -31.0);
+          float r = length(wp.xz - center);
+
+          // Single coherent slow organic sub-bass wave system
+          float radial = sin(r * 0.55 - uTime * 1.15) / (1.0 + r * 0.08);
+          float swell = sin(wp.x * 0.16 + uTime * 0.45) * cos(wp.z * 0.18 - uTime * 0.35) * 0.45;
+          float h = (radial * 0.95 + swell) * uDrive;
+
+          // Keep central plinth area & adjacent Plaza flat for seamless floor continuity
+          float keepFlatCenter = smoothstep(2.2, 6.2, length(wp.xz - vec2(0.0, -31.0)));
+          float keepFlatPlaza = smoothstep(11.0, 20.0, length(wp.xz - vec2(0.0, -52.0)));
+          float mask = keepFlatCenter * keepFlatPlaza * (1.0 - smoothstep(-20.0, -13.0, wp.z));
+
+          wp.y += h * mask;
+          vH = h * mask;
           vW = wp.xyz;
           gl_Position = projectionMatrix * viewMatrix * wp;
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform float uTime;
-        uniform float uDrive;
-        uniform vec2 uDirectivity;
         uniform vec3 uSodium;
         uniform vec3 uCobalt;
         uniform vec3 uInk;
+        varying float vH;
         varying vec3 vW;
 
         void main() {
-          vec2 center = vec2(0.0, -31.0);
-          vec2 rel = vW.xz - center;
-          float r = length(rel);
+          float normH = clamp(vH * 0.55 + 0.5, 0.0, 1.0);
 
-          // Expanding 360-degree harmonic dispersion rings
-          float ringPhase = r * 1.45 - uTime * 2.1;
-          float ringBand = smoothstep(0.86, 0.99, sin(ringPhase) * 0.5 + 0.5);
+          // Restrained topographic wave contours catching warm copper & deep cobalt light
+          float phase = vH * 2.4;
+          float contour = smoothstep(0.92, 0.99, abs(sin(phase * 3.14159)));
 
-          // Directional stereo beam lobe sweeping smoothly with pointer X
-          vec2 dir = normalize(rel + vec2(0.0001));
-          vec2 steer = normalize(vec2(uDirectivity.x, 1.0));
-          float beam = pow(max(0.0, dot(dir, steer)), 3.0) * 0.65;
+          vec3 tone = mix(uCobalt * 0.65, uSodium * 0.85, smoothstep(0.35, 0.78, normH));
+          float radialFade = smoothstep(28.0, 4.0, length(vW.xz - vec2(0.0, -31.0)));
 
-          float fade = smoothstep(26.0, 2.5, r);
-          vec3 colMix = mix(uCobalt, uSodium, clamp(0.25 + beam + 0.35 * sin(r * 0.35 - uTime), 0.0, 1.0));
-          vec3 col = uInk * 0.92 + colMix * (ringBand * (0.35 + 0.7 * uDrive) + beam * 0.35) * fade;
+          vec3 col = uInk + tone * (contour * 0.52 + 0.14 * normH) * radialFade;
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -97,18 +89,10 @@ export const WaveField: React.FC<WaveFieldProps> = ({ quality }) => {
   }, []);
 
   useEffect(() => {
-    if (vanesRef.current) {
-      for (let i = 0; i < VANE_COUNT; i++) {
-        vanesRef.current.setColorAt(i, vaneColors[i]);
-      }
-      if (vanesRef.current.instanceColor) {
-        vanesRef.current.instanceColor.needsUpdate = true;
-      }
-    }
     return () => {
-      floorMaterial.dispose();
+      terrainMaterial.dispose();
     };
-  }, [floorMaterial, vaneColors]);
+  }, [terrainMaterial]);
 
   useFrame((state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
@@ -122,166 +106,85 @@ export const WaveField: React.FC<WaveFieldProps> = ({ quality }) => {
     const t = state.clock.getElapsedTime();
     const fieldLocal = local(p, 'field');
     const scrollCurve =
-      smoothstep(0.0, 0.4, fieldLocal) * (1 - 0.4 * smoothstep(0.75, 1.0, fieldLocal));
-    const liveLevel = world.audio.enabled ? world.audio.level * 1.4 : 0;
-    const drive = 0.35 + scrollCurve * 0.55 + liveLevel;
+      smoothstep(0.0, 0.42, fieldLocal) * (1 - 0.35 * smoothstep(0.76, 1.0, fieldLocal));
+    const liveBass = world.audio.enabled ? world.audio.bass * 1.1 : 0;
+    const drive = world.reduced ? 0.35 : 0.45 + scrollCurve * 0.65 + liveBass;
 
     if (!world.reduced) {
-      floorMaterial.uniforms.uTime.value = t;
-      floorMaterial.uniforms.uDrive.value = drive;
-      floorMaterial.uniforms.uDirectivity.value.x = THREE.MathUtils.damp(
-        floorMaterial.uniforms.uDirectivity.value.x,
-        state.pointer.x * 1.25,
-        4,
+      terrainMaterial.uniforms.uTime.value = t;
+      terrainMaterial.uniforms.uPanX.value = THREE.MathUtils.damp(
+        terrainMaterial.uniforms.uPanX.value,
+        state.pointer.x,
+        3.5,
         dt
       );
       world.field.pan = THREE.MathUtils.clamp(state.pointer.x * 0.5, -0.5, 0.5);
     }
+    terrainMaterial.uniforms.uDrive.value = drive;
 
-    if (prismRef.current && !world.reduced) {
-      prismRef.current.position.y = 2.0 + Math.sin(t * 1.5) * 0.14;
-      prismRef.current.rotation.y = t * 0.45 + state.pointer.x * 0.85;
-    }
-
-    if (ringARef.current && !world.reduced) {
-      ringARef.current.rotation.x = Math.PI * 0.38 + Math.sin(t * 0.9) * 0.18;
-      ringARef.current.rotation.y = t * 0.55;
-    }
-    if (ringBRef.current && !world.reduced) {
-      ringBRef.current.rotation.x = -Math.PI * 0.34 + Math.cos(t * 0.8) * 0.2;
-      ringBRef.current.rotation.z = -t * 0.42;
-    }
-    if (ringCRef.current && !world.reduced) {
-      ringCRef.current.rotation.y = -t * 0.35;
-    }
-
-    if (vanesRef.current) {
-      for (let i = 0; i < VANE_COUNT; i++) {
-        const sp = vaneSpecs[i];
-        const amp = world.reduced
-          ? 0.45
-          : 0.45 + 0.85 * drive * (0.5 + 0.5 * Math.sin(t * 2.4 - sp.phase));
-        const h = 0.5 + amp * 1.65;
-        dummy.position.set(
-          Math.cos(sp.angle) * sp.radius,
-          h * 0.5 + 0.05,
-          -31 + Math.sin(sp.angle) * sp.radius
-        );
-        dummy.rotation.set(0, -sp.angle, 0);
-        dummy.scale.set(1, h, 1);
-        dummy.updateMatrix();
-        vanesRef.current.setMatrixAt(i, dummy.matrix);
-      }
-      vanesRef.current.instanceMatrix.needsUpdate = true;
+    if (beaconRingRef.current && !world.reduced) {
+      const s = 1 + 0.035 * Math.sin(t * 1.4) * drive;
+      beaconRingRef.current.scale.set(s, s, 1);
     }
   });
 
   return (
     <group ref={groupRef}>
-      {/* Mirror-Crisp 360° Dispersion Basin Floor */}
+      {/* Sculpted Organic Sub-Bass Landscape Basin */}
       <mesh
         position={[0, 0.01, -31]}
         rotation={[-Math.PI / 2, 0, 0]}
-        material={floorMaterial}
+        material={terrainMaterial}
       >
-        <planeGeometry args={[52, 42, Math.max(8, seg / 4), Math.max(8, seg / 4)]} />
+        <planeGeometry args={[62, 46, seg, seg]} />
       </mesh>
 
-      {/* Suspended 360° Acoustic Prism Core + Gyroscope Wavefront Rings */}
+      {/* Poised Monolithic Obsidian-Chrome Acoustic Beacon (single clear visual focus) */}
       <group position={[0, 0, -31]}>
-        <group ref={prismRef} position={[0, 2.0, 0]}>
-          {/* Chrome-Obsidian Octahedral Soundcore */}
-          <mesh>
-            <octahedronGeometry args={[0.72, 1]} />
-            <meshPhysicalMaterial
-              color="#d8d4cb"
-              metalness={0.96}
-              roughness={0.08}
-              clearcoat={0.9}
-              clearcoatRoughness={0.06}
-              envMapIntensity={2.0}
-            />
-          </mesh>
-          {/* Glowing Acoustic Waist Band */}
-          <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.88, 0.025, 12, 56]} />
-            <meshStandardMaterial
-              color={PALETTE.sodium}
-              emissive={PALETTE.sodium}
-              emissiveIntensity={2.4}
-              toneMapped={false}
-            />
-          </mesh>
-        </group>
-
-        {/* Three Orbiting Spatial Dispersion Rings */}
-        <mesh ref={ringARef} position={[0, 2.0, 0]}>
-          <torusGeometry args={[1.85, 0.022, 14, 72]} />
-          <meshStandardMaterial
-            color={PALETTE.cobalt}
-            emissive={PALETTE.cobalt}
-            emissiveIntensity={1.65}
-            toneMapped={false}
+        <mesh position={[0, 0.14, 0]}>
+          <cylinderGeometry args={[2.2, 2.55, 0.24, 64]} />
+          <meshPhysicalMaterial
+            color="#11151e"
+            metalness={0.85}
+            roughness={0.22}
+            clearcoat={0.5}
           />
         </mesh>
-        <mesh ref={ringBRef} position={[0, 2.0, 0]}>
-          <torusGeometry args={[2.35, 0.02, 14, 72]} />
+
+        <mesh position={[0, 0.85, 0]}>
+          <sphereGeometry args={[0.72, 48, 36]} />
+          <meshPhysicalMaterial
+            color="#d8d4cb"
+            metalness={0.95}
+            roughness={0.1}
+            clearcoat={0.8}
+            envMapIntensity={1.9}
+          />
+        </mesh>
+
+        <mesh ref={beaconRingRef} position={[0, 0.28, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[2.18, 0.02, 14, 72]} />
           <meshStandardMaterial
             color={PALETTE.sodium}
             emissive={PALETTE.sodium}
-            emissiveIntensity={1.45}
+            emissiveIntensity={0.95}
             toneMapped={false}
-          />
-        </mesh>
-        <mesh ref={ringCRef} position={[0, 2.0, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[2.95, 0.018, 12, 84]} />
-          <meshStandardMaterial
-            color="#e6e1d6"
-            metalness={0.95}
-            roughness={0.14}
-          />
-        </mesh>
-
-        {/* Grounded Chrome Horizon Plinth beneath Prism */}
-        <mesh position={[0, 0.06, 0]}>
-          <cylinderGeometry args={[2.6, 2.9, 0.12, 56]} />
-          <meshPhysicalMaterial
-            color="#151923"
-            metalness={0.9}
-            roughness={0.18}
-            clearcoat={0.65}
           />
         </mesh>
       </group>
 
-      {/* 32 Radial Harmonic Spectrum Blades */}
-      <instancedMesh
-        ref={vanesRef}
-        args={[undefined, undefined, VANE_COUNT]}
-        frustumCulled={false}
-      >
-        <boxGeometry args={[0.08, 1, 0.24]} />
-        <meshStandardMaterial
-          color="#ffffff"
-          emissive="#4a7cf0"
-          emissiveIntensity={0.45}
-          metalness={0.88}
-          roughness={0.2}
-        />
-      </instancedMesh>
-
-      {/* Crisp Beacon Lighting */}
+      {/* Soft Organic Horizon Uplighting */}
       <pointLight
-        position={[0, 4.2, -31]}
+        position={[0, 4.8, -31]}
         color={PALETTE.sodium}
-        intensity={26}
-        distance={26}
+        intensity={18}
+        distance={28}
       />
       <pointLight
-        position={[0, 3.0, -25]}
+        position={[0, 3.5, -24]}
         color={PALETTE.cobalt}
-        intensity={18}
-        distance={22}
+        intensity={12}
+        distance={24}
       />
     </group>
   );

@@ -24,20 +24,20 @@ export const FieldOverlay: React.FC<FieldOverlayProps> = ({
       )}
 
       <div className="max-w-md space-y-3 pointer-events-auto">
-        <div className="mono-label text-[#4a7cf0]">SPATIAL SOUNDSTAGE</div>
+        <div className="mono-label text-[#4a7cf0]">SOUNDSTAGE</div>
 
         <div>
           <h2 data-split className="display-l text-[#f1ece2]">
-            Sound in 360°.
+            Weight in air.
           </h2>
           <p className="serif-accent text-xl sm:text-2xl text-[#f2a33a] mt-0.5">
-            Harmonic dispersion through architecture.
+            Organic low-frequency dispersion.
           </p>
         </div>
 
         <p className="body text-[#f1ece2]/72">
-          Move across the acoustic prism to sweep directivity and watch harmonic
-          wavefronts expand into the collection hall.
+          Slow sub-bass wavefronts sculpt the acoustic floor around the central
+          omni-beacon before opening onto the collection plaza.
         </p>
 
         <div
@@ -45,8 +45,8 @@ export const FieldOverlay: React.FC<FieldOverlayProps> = ({
           className="mono-label text-[10px] text-[#f1ece2]/50 pt-1"
         >
           {soundEnabled
-            ? 'LIVE AUDIO SIGNAL · HARMONIC PRISM ACTIVE'
-            : 'ACOUSTIC DISPERSION · 360° PRISM FIELD'}
+            ? 'LIVE AUDIO SIGNAL · BASS DISPERSION ACTIVE'
+            : 'ACOUSTIC TOPOGRAPHY · SUB-BASS FIELD'}
         </div>
       </div>
     </section>
