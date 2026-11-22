@@ -97,7 +97,7 @@ export const WaveField: React.FC<WaveFieldProps> = ({ quality }) => {
   useFrame((state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
     const p = world.progress;
-    const isVisible = (p >= 0.42 && p <= 0.56) || p > 0.96;
+    const isVisible = p >= 0.42 && p <= 0.56;
     if (groupRef.current) {
       groupRef.current.visible = isVisible;
     }

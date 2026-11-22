@@ -253,12 +253,12 @@ export default function App() {
 
       const WINDOWS: Record<StationId, { fadeIn: number; fadeOut: number }> = {
         silence: { fadeIn: 0, fadeOut: 0.115 },
-        monolith: { fadeIn: 0.175, fadeOut: 0.252 },
-        inside: { fadeIn: 0.258, fadeOut: 0.452 },
-        field: { fadeIn: 0.462, fadeOut: 0.525 },
-        worlds: { fadeIn: 0.534, fadeOut: 0.762 },
-        exhibition: { fadeIn: 0.768, fadeOut: 0.895 },
-        atelier: { fadeIn: 0.905, fadeOut: 0.978 },
+        monolith: { fadeIn: 0.175, fadeOut: 0.244 },
+        inside: { fadeIn: 0.258, fadeOut: 0.448 },
+        field: { fadeIn: 0.462, fadeOut: 0.518 },
+        worlds: { fadeIn: 0.534, fadeOut: 0.752 },
+        exhibition: { fadeIn: 0.768, fadeOut: 0.892 },
+        atelier: { fadeIn: 0.906, fadeOut: 0.978 },
       };
 
       STATIONS.forEach((st) => {

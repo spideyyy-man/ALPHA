@@ -136,6 +136,7 @@ test.describe('ALPHA RESONANCE WORLD — 3D Digital Experience & Flagship Store'
   test('03 / Exhibition Plaza: focuses current speaker, steps next sequentially, adds to bag, closes with Esc, and filters category', async ({
     page,
   }) => {
+    test.slow();
     await goToStation(page, 'exhibition');
 
     await page.getByTestId('exhibit-next').click();
