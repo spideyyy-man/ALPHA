@@ -256,8 +256,8 @@ export default function App() {
         monolith: { fadeIn: 0.175, fadeOut: 0.244 },
         inside: { fadeIn: 0.258, fadeOut: 0.448 },
         field: { fadeIn: 0.462, fadeOut: 0.518 },
-        worlds: { fadeIn: 0.534, fadeOut: 0.752 },
-        exhibition: { fadeIn: 0.768, fadeOut: 0.892 },
+        worlds: { fadeIn: 0.534, fadeOut: 0.742 },
+        exhibition: { fadeIn: 0.756, fadeOut: 0.892 },
         atelier: { fadeIn: 0.906, fadeOut: 0.978 },
       };
 
