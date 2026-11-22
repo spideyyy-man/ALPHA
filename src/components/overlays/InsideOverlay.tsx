@@ -86,8 +86,8 @@ export const InsideOverlay: React.FC<InsideOverlayProps> = ({
         >
           {/* Header Row */}
           <div className="flex items-center justify-between gap-2">
-            <span className="mono-label text-[#4a7cf0]">
-              ANATOMY · PART {activeComp.step} OF 05
+            <span className="mono-label text-[#4a7cf0] whitespace-nowrap">
+              PART {activeComp.step} / 05
             </span>
             <div className="flex items-center gap-1.5">
               <button

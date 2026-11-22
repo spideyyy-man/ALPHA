@@ -121,10 +121,9 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
     }
 
     if (qrdMeshRef.current) {
-      const breath = world.reduced ? 0 : 0.08 * (1 - kickAge);
       for (let i = 0; i < qrdSpecs.length; i++) {
         const s = qrdSpecs[i];
-        const d = s.depth + breath;
+        const d = s.depth;
         dummy.position.set(s.x + s.sign * (d * 0.5), 4.5, s.z);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.set(d, 9, 0.48);
@@ -231,11 +230,11 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
         </mesh>
 
         <mesh position={[0, 0.41, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[3.05, 0.03, 16, 72]} />
+          <torusGeometry args={[3.05, 0.022, 16, 72]} />
           <meshStandardMaterial
             color={PALETTE.sodium}
             emissive={PALETTE.sodium}
-            emissiveIntensity={2.0}
+            emissiveIntensity={0.85}
             toneMapped={false}
           />
         </mesh>
