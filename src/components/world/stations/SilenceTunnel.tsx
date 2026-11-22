@@ -9,40 +9,60 @@ interface SilenceTunnelProps {
   quality: QualityTier;
 }
 
-const ARCH_COUNT = 10;
-
 function smoothstep(e0: number, e1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
 }
 
+/**
+ * PHASE 2 HERO: "The Architecture of Sound" (Hybrid Cinematic + Organic + Industrial)
+ * - Scene 01 (Silence): Calm dark basalt architectural portal, single raking zenith light,
+ *   subtle silhouetted Monolith visible ahead through the aperture.
+ * - Scene 02 (First Vibration): A single composed organic wave ripples across the stone floor
+ *   on scroll/interaction while portal shell leaves widen slightly and warm silhouette light swells.
+ * - Scene 03-04: Smooth continuous camera glide through the portal toward the Monolith Hall.
+ */
 export const SilenceTunnel: React.FC<SilenceTunnelProps> = ({ quality }) => {
   const groupRef = useRef<THREE.Group>(null);
-  const archGroupRef = useRef<(THREE.Mesh | null)[]>([]);
-  const hoverLightRef = useRef<THREE.PointLight>(null);
+  const leftWingRef = useRef<THREE.Mesh>(null);
+  const rightWingRef = useRef<THREE.Mesh>(null);
+  const portalGlowRef = useRef<THREE.PointLight>(null);
+  const archRimRef = useRef<THREE.Mesh>(null);
 
-  const hoverTarget = useRef(new THREE.Vector3(0, 2.2, 28));
-  const hoverCurrent = useRef(new THREE.Vector3(0, 2.2, 28));
-  const pulseRef = useRef({ active: false, time: 0 });
+  const pulseRef = useRef({ active: false, time: 0, origin: new THREE.Vector2(0, 22) });
 
-  const archData = useMemo(() => {
-    return Array.from({ length: ARCH_COUNT }, (_, i) => {
-      const z = 16.5 + (i / (ARCH_COUNT - 1)) * 27;
-      const radius = 4.2 + Math.sin((i / ARCH_COUNT) * Math.PI) * 0.45;
-      return { z, radius, phase: i * 0.42 };
+  // Single curved monolithic acoustic arch geometry
+  const archGeometry = useMemo(() => {
+    const outerRadius = 5.4;
+    const innerRadius = 3.55;
+    const shape = new THREE.Shape();
+    shape.absarc(0, 0, outerRadius, 0, Math.PI, false);
+    shape.lineTo(-innerRadius, 0);
+    shape.absarc(0, 0, innerRadius, Math.PI, 0, true);
+    shape.closePath();
+
+    const extrude = new THREE.ExtrudeGeometry(shape, {
+      depth: 2.2,
+      bevelEnabled: true,
+      bevelThickness: 0.14,
+      bevelSize: 0.12,
+      bevelSegments: quality === 'low' ? 2 : 4,
+      curveSegments: quality === 'low' ? 32 : 56,
     });
-  }, []);
+    extrude.center();
+    return extrude;
+  }, [quality]);
 
-  // Crisp Mirror-Dark Interactive Floor with Acoustic Pressure Ripples
+  // Sculpted stone-obsidian floor with ONE calm interactive vibration wave
   const floorMaterial = useMemo(() => {
     return new THREE.ShaderMaterial({
       uniforms: {
-        uTime: { value: 0 },
-        uHover: { value: new THREE.Vector3(0, 0, 28) },
-        uPulseTime: { value: -10 },
-        uInk: { value: new THREE.Color(PALETTE.ink) },
+        uWaveProgress: { value: 0 },
+        uInteractionPulse: { value: -10 },
+        uOrigin: { value: new THREE.Vector2(0, 22) },
+        uInk: { value: new THREE.Color('#090c11') },
         uSodium: { value: new THREE.Color(PALETTE.sodium) },
-        uCobalt: { value: new THREE.Color(PALETTE.cobalt) },
+        uCobalt: { value: new THREE.Color('#345299') },
       },
       vertexShader: /* glsl */ `
         varying vec3 vW;
@@ -53,126 +73,39 @@ export const SilenceTunnel: React.FC<SilenceTunnelProps> = ({ quality }) => {
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform float uTime;
-        uniform float uPulseTime;
-        uniform vec3 uHover;
+        uniform float uWaveProgress;
+        uniform float uInteractionPulse;
+        uniform vec2 uOrigin;
         uniform vec3 uInk;
         uniform vec3 uSodium;
         uniform vec3 uCobalt;
         varying vec3 vW;
 
         void main() {
-          float radialHover = distance(vW.xz, uHover.xz);
+          float rFromPortal = length(vW.xz - vec2(0.0, 21.0));
+          float rFromClick = length(vW.xz - uOrigin);
 
-          // Crisp architectural floor longitudinal reflection lines
-          float trackLine = smoothstep(0.03, 0.0, abs(abs(vW.x) - 2.9));
-          float ringWave = sin(radialHover * 3.4 - uTime * 3.2) * 0.5 + 0.5;
-          float ripple = smoothstep(0.84, 0.99, ringWave) * exp(-radialHover * 0.16);
+          // Single scroll-driven vibration wave traveling out from threshold (Scene 02)
+          float waveRadius = uWaveProgress * 26.0;
+          float scrollWave = smoothstep(1.1, 0.0, abs(rFromPortal - waveRadius))
+            * smoothstep(0.02, 0.2, uWaveProgress)
+            * (1.0 - smoothstep(0.7, 1.0, uWaveProgress));
 
-          // Expanding sonic wave when visitor clicks/taps the chamber floor
-          float shockR = uPulseTime * 16.0;
-          float shock = smoothstep(0.55, 0.0, abs(radialHover - shockR)) * exp(-uPulseTime * 1.4);
+          // Optional click/tap single ripple
+          float clickRadius = uInteractionPulse * 18.0;
+          float clickWave = (uInteractionPulse >= 0.0)
+            ? smoothstep(0.95, 0.0, abs(rFromClick - clickRadius)) * exp(-uInteractionPulse * 1.15)
+            : 0.0;
 
-          float distPortal = abs(vW.z - 16.0);
-          float portalSpill = exp(-distPortal * 0.12) * exp(-abs(vW.x) * 0.25) * 0.42;
+          // Whisper-subtle architectural reflection sheen toward threshold
+          float thresholdWash = exp(-abs(vW.z - 19.0) * 0.14) * exp(-abs(vW.x) * 0.24) * 0.26;
+          float horizonShadow = smoothstep(48.0, 28.0, vW.z);
 
-          vec3 col = uInk * 0.9
-            + mix(uCobalt, uSodium, 0.65) * (ripple * 0.7 + shock * 1.1)
-            + uSodium * (trackLine * 0.45 + portalSpill);
+          vec3 col = uInk
+            + mix(uCobalt, uSodium, 0.7) * (scrollWave * 0.42 + clickWave * 0.5)
+            + uSodium * thresholdWash * (0.35 + 0.65 * uWaveProgress);
 
-          gl_FragColor = vec4(col, 1.0);
-        }
-      `,
-    });
-  }, []);
-
-  // Continuous Silky Lateral Wave Membranes
-  const wallWaveMaterial = useMemo(() => {
-    return new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      uniforms: {
-        uTime: { value: 0 },
-        uHover: { value: new THREE.Vector3(0, 2.2, 28) },
-        uCobalt: { value: new THREE.Color(PALETTE.cobalt) },
-        uSodium: { value: new THREE.Color(PALETTE.sodium) },
-      },
-      vertexShader: /* glsl */ `
-        uniform float uTime;
-        uniform vec3 uHover;
-        varying vec3 vW;
-        varying float vWave;
-
-        void main() {
-          vec4 wp = modelMatrix * vec4(position, 1.0);
-          float d = distance(wp.yz, uHover.yz);
-          float h = sin(wp.z * 0.32 - uTime * 1.35 + wp.y * 0.55) * 0.22
-                  + sin(d * 1.6 - uTime * 2.8) * exp(-d * 0.16) * 0.34;
-          wp.x += sign(wp.x) * h;
-          vWave = h;
-          vW = wp.xyz;
-          gl_Position = projectionMatrix * viewMatrix * wp;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform vec3 uCobalt;
-        uniform vec3 uSodium;
-        uniform vec3 uHover;
-        varying vec3 vW;
-        varying float vWave;
-
-        void main() {
-          float filament = smoothstep(0.91, 0.995, abs(sin(vW.y * 4.4 + vWave * 3.8)));
-          float dHover = distance(vW.yz, uHover.yz);
-          float glow = exp(-dHover * 0.16);
-          vec3 col = mix(uCobalt, uSodium, clamp(glow + vWave * 0.9, 0.0, 1.0));
-          float edgeFade = smoothstep(46.0, 41.0, vW.z) * smoothstep(15.2, 19.0, vW.z);
-          float alpha = (filament * 0.32 + glow * 0.24) * edgeFade;
-          gl_FragColor = vec4(col, alpha);
-        }
-      `,
-    });
-  }, []);
-
-  // Crisp Luminous Portal Aperture Ring at z = 16
-  const portalMaterial = useMemo(() => {
-    return new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      uniforms: {
-        uTime: { value: 0 },
-        uOpen: { value: 0 },
-        uSodium: { value: new THREE.Color(PALETTE.sodium) },
-        uCobalt: { value: new THREE.Color(PALETTE.cobalt) },
-      },
-      vertexShader: /* glsl */ `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform float uTime;
-        uniform float uOpen;
-        uniform vec3 uSodium;
-        uniform vec3 uCobalt;
-        varying vec2 vUv;
-
-        void main() {
-          vec2 c = (vUv - 0.5) * vec2(1.4, 1.0);
-          float r = length(c);
-          float aperture = mix(0.1, 0.88, uOpen);
-          float rim = smoothstep(0.032, 0.0, abs(r - aperture));
-          float secondary = smoothstep(0.015, 0.0, abs(r - (aperture + 0.08))) * 0.55;
-          float outerFade = smoothstep(0.75, 0.22, r);
-          vec3 col = mix(uSodium, uCobalt, smoothstep(0.14, 0.56, r));
-          float alpha = (rim + secondary) * outerFade * (1.0 - uOpen * 0.85);
-          gl_FragColor = vec4(col, alpha);
+          gl_FragColor = vec4(col * (0.45 + 0.55 * horizonShadow), 1.0);
         }
       `,
     });
@@ -180,16 +113,12 @@ export const SilenceTunnel: React.FC<SilenceTunnelProps> = ({ quality }) => {
 
   useEffect(() => {
     return () => {
+      archGeometry.dispose();
       floorMaterial.dispose();
-      wallWaveMaterial.dispose();
-      portalMaterial.dispose();
     };
-  }, [floorMaterial, wallWaveMaterial, portalMaterial]);
+  }, [archGeometry, floorMaterial]);
 
-  const hoverPlane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), []);
-  const hitVec = useMemo(() => new THREE.Vector3(), []);
-
-  useFrame((state, rawDelta) => {
+  useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
     const p = world.progress;
     const isVisible = p < 0.16;
@@ -198,150 +127,136 @@ export const SilenceTunnel: React.FC<SilenceTunnelProps> = ({ quality }) => {
     }
     if (!isVisible) return;
 
-    const t = state.clock.getElapsedTime();
-    const open = smoothstep(0.02, 0.1, p);
+    // Scene 01 (p 0..0.02): near-motionless calm.
+    // Scene 02 (p 0.02..0.09): single first vibration wave + monumental portal subtly widens.
+    const vibration = smoothstep(0.015, 0.085, p);
+    const reveal = smoothstep(0.04, 0.12, p);
 
-    if (!world.reduced) {
-      floorMaterial.uniforms.uTime.value = t;
-      wallWaveMaterial.uniforms.uTime.value = t;
-      portalMaterial.uniforms.uTime.value = t;
+    floorMaterial.uniforms.uWaveProgress.value = vibration;
 
-      if (pulseRef.current.active) {
-        pulseRef.current.time += dt;
-        floorMaterial.uniforms.uPulseTime.value = pulseRef.current.time;
-        if (pulseRef.current.time > 2.5) {
-          pulseRef.current.active = false;
-        }
+    if (!world.reduced && pulseRef.current.active) {
+      pulseRef.current.time += dt;
+      floorMaterial.uniforms.uInteractionPulse.value = pulseRef.current.time;
+      if (pulseRef.current.time > 2.4) {
+        pulseRef.current.active = false;
+        floorMaterial.uniforms.uInteractionPulse.value = -10;
       }
-
-      state.raycaster.setFromCamera(state.pointer, state.camera);
-      if (state.raycaster.ray.intersectPlane(hoverPlane, hitVec)) {
-        hoverTarget.current.set(
-          THREE.MathUtils.clamp(hitVec.x, -4.0, 4.0),
-          THREE.MathUtils.clamp(state.pointer.y * 2.0 + 2.2, 0.5, 4.4),
-          THREE.MathUtils.clamp(hitVec.z, 17, 42)
-        );
-      } else {
-        hoverTarget.current.set(state.pointer.x * 3.6, state.pointer.y * 1.8 + 2.2, 28);
-      }
-
-      hoverCurrent.current.lerp(hoverTarget.current, 1 - Math.exp(-8 * dt));
     }
 
-    floorMaterial.uniforms.uHover.value.copy(hoverCurrent.current);
-    wallWaveMaterial.uniforms.uHover.value.copy(hoverCurrent.current);
-    portalMaterial.uniforms.uOpen.value = open;
-
-    if (hoverLightRef.current) {
-      hoverLightRef.current.position.set(
-        hoverCurrent.current.x * 0.75,
-        hoverCurrent.current.y,
-        hoverCurrent.current.z
+    // Primary controlled architectural transformation: monolithic acoustic portal leaves open gently
+    if (leftWingRef.current && rightWingRef.current) {
+      const gap = world.reduced ? 0 : vibration * 1.65;
+      leftWingRef.current.position.x = THREE.MathUtils.damp(
+        leftWingRef.current.position.x,
+        -6.35 - gap,
+        5,
+        dt
+      );
+      rightWingRef.current.position.x = THREE.MathUtils.damp(
+        rightWingRef.current.position.x,
+        6.35 + gap,
+        5,
+        dt
       );
     }
 
-    // Animate smooth seamless harmonic light arches organically on pointer sweep
-    const kickAmp = 1 - world.audio.kickAge;
-    for (let i = 0; i < ARCH_COUNT; i++) {
-      const mesh = archGroupRef.current[i];
-      if (!mesh) continue;
-      const spec = archData[i];
-      const dz = Math.abs(spec.z - hoverCurrent.current.z);
-      const proximity = Math.exp(-dz * 0.22);
+    // Controlled threshold silhouette light swells gently as wave unlocks the room
+    if (portalGlowRef.current) {
+      const baseIntensity = 8 + reveal * 28;
+      portalGlowRef.current.intensity = THREE.MathUtils.damp(
+        portalGlowRef.current.intensity,
+        baseIntensity,
+        5,
+        dt
+      );
+    }
 
-      if (!world.reduced) {
-        const tilt = (hoverCurrent.current.x * 0.06) * proximity + Math.sin(t * 1.1 + spec.phase) * 0.025;
-        const breathe = 1 + proximity * 0.065 + kickAmp * 0.04 * Math.sin(t * 5 - spec.z * 0.25);
-        mesh.rotation.z = THREE.MathUtils.damp(mesh.rotation.z, tilt, 6, dt);
-        mesh.scale.set(breathe, breathe, 1);
-      }
-      const mat = mesh.material as THREE.MeshStandardMaterial;
+    if (archRimRef.current) {
+      const mat = archRimRef.current.material as THREE.MeshStandardMaterial;
       if (mat) {
-        mat.emissiveIntensity = 0.55 + proximity * 1.65 + kickAmp * 0.6;
+        mat.emissiveIntensity = 0.35 + vibration * 0.85;
       }
     }
   });
 
   const handleFloorClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
-    hoverTarget.current.copy(e.point);
-    pulseRef.current = { active: true, time: 0 };
+    pulseRef.current = {
+      active: true,
+      time: 0,
+      origin: new THREE.Vector2(e.point.x, e.point.z),
+    };
+    floorMaterial.uniforms.uOrigin.value.set(e.point.x, e.point.z);
   };
-
-  const arcSegments = quality === 'low' ? 40 : 64;
 
   return (
     <group ref={groupRef}>
-      {/* Smooth Seamless Swept Harmonic Light Arches */}
-      {archData.map((arch, i) => (
-        <mesh
-          key={i}
-          ref={(el) => {
-            archGroupRef.current[i] = el;
-          }}
-          position={[0, 0.25, arch.z]}
-        >
-          <torusGeometry args={[arch.radius, 0.026, 12, arcSegments, Math.PI]} />
-          <meshStandardMaterial
-            color={i % 2 === 0 ? PALETTE.cobalt : PALETTE.sodium}
-            emissive={i % 2 === 0 ? PALETTE.cobalt : PALETTE.sodium}
-            emissiveIntensity={0.65}
-            metalness={0.85}
-            roughness={0.18}
-            toneMapped={false}
-          />
-        </mesh>
-      ))}
-
-      {/* Flowing Left & Right Parametric Sound-Wave Ribbons */}
-      {[-4.3, 4.3].map((xPos, idx) => (
-        <mesh
-          key={idx}
-          position={[xPos, 2.4, 31]}
-          rotation={[0, Math.PI / 2, 0]}
-          material={wallWaveMaterial}
-        >
-          <planeGeometry args={[30, 5.0, 36, 14]} />
-        </mesh>
-      ))}
-
-      {/* Click & Pointer-Reactive Acoustic Ripple Deck */}
+      {/* Calm Obsidian Architectural Stone Floor */}
       <mesh
-        position={[0, 0, 31]}
+        position={[0, 0, 30]}
         rotation={[-Math.PI / 2, 0, 0]}
         material={floorMaterial}
         onClick={handleFloorClick}
         receiveShadow
       >
-        <planeGeometry args={[9, 30]} />
+        <planeGeometry args={[28, 34]} />
       </mesh>
 
-      {/* Luminous Opening Portal Aperture at z=16 */}
-      <mesh position={[0, 2.35, 16]} material={portalMaterial}>
-        <planeGeometry args={[9.2, 5.8]} />
+      {/* Primary Monumental Architectural Subject: Carved Parabolic Acoustic Monolith Arch at z = 21 */}
+      <group position={[0, 2.35, 21]}>
+        <mesh geometry={archGeometry} castShadow receiveShadow>
+          <meshPhysicalMaterial
+            color="#12161e"
+            metalness={0.62}
+            roughness={0.42}
+            clearcoat={0.25}
+            clearcoatRoughness={0.35}
+          />
+        </mesh>
+
+        {/* Single Restrained Hairline Acoustic Threshold Ring hugging inner parabolic curve */}
+        <mesh ref={archRimRef} position={[0, -1.38, 1.08]}>
+          <torusGeometry args={[3.55, 0.014, 12, 72, Math.PI]} />
+          <meshStandardMaterial
+            color={PALETTE.sodium}
+            emissive={PALETTE.sodium}
+            emissiveIntensity={0.4}
+            toneMapped={false}
+          />
+        </mesh>
+      </group>
+
+      {/* Outer Architectural Monolith Sanctuary Walls flanking the unobstructed Parabolic Arch */}
+      <mesh ref={leftWingRef} position={[-6.35, 4.5, 20.6]}>
+        <boxGeometry args={[10.5, 11, 1.4]} />
+        <meshStandardMaterial color="#0b0e14" metalness={0.35} roughness={0.62} />
+      </mesh>
+      <mesh ref={rightWingRef} position={[6.35, 4.5, 20.6]}>
+        <boxGeometry args={[10.5, 11, 1.4]} />
+        <meshStandardMaterial color="#0b0e14" metalness={0.35} roughness={0.62} />
+      </mesh>
+      <mesh position={[0, 7.6, 20.6]}>
+        <boxGeometry args={[28, 6.2, 1.4]} />
+        <meshStandardMaterial color="#0b0e14" metalness={0.35} roughness={0.62} />
       </mesh>
 
-      {/* Traveling Pointer Highlight */}
-      <pointLight
-        ref={hoverLightRef}
-        position={[0, 2.2, 28]}
-        intensity={20}
-        distance={16}
-        color={PALETTE.sodium}
+      {/* Single Raking Zenith Key Beam grazing the architectural crown */}
+      <spotLight
+        position={[0, 10.5, 25.5]}
+        angle={0.45}
+        penumbra={0.9}
+        intensity={24}
+        distance={26}
+        color={PALETTE.bone}
       />
 
-      {/* Portal Warm Spill Light connecting visually to Monolith Hall */}
+      {/* Controlled Warm Silhouette Backlight behind the threshold (reveals Monolith form) */}
       <pointLight
-        position={[0, 2.6, 13]}
-        intensity={34}
-        distance={36}
-        color={PALETTE.sodium}
-      />
-      <pointLight
-        position={[0, 2.4, 41]}
+        ref={portalGlowRef}
+        position={[0, 2.4, 12]}
         intensity={10}
-        distance={20}
-        color={PALETTE.cobalt}
+        distance={32}
+        color={PALETTE.sodium}
       />
     </group>
   );

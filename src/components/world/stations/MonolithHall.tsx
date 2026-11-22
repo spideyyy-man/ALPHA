@@ -100,7 +100,7 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
 
   useFrame((state) => {
     const p = world.progress;
-    const isVisible = (p >= 0.04 && p < 0.48) || p > 0.95;
+    const isVisible = p < 0.48 || p > 0.95;
     if (groupRef.current) {
       groupRef.current.visible = isVisible;
     }
@@ -116,8 +116,8 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
     ringsMaterial.uniforms.uKickAge.value = kickAge;
 
     if (platformRef.current) {
-      const rise = smoothstep(0.08, 0.16, p);
-      platformRef.current.position.y = -0.6 + rise * 0.6;
+      const rise = smoothstep(0.05, 0.16, p);
+      platformRef.current.position.y = -0.25 + rise * 0.25;
     }
 
     if (qrdMeshRef.current) {
@@ -134,8 +134,9 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
       qrdMeshRef.current.instanceMatrix.needsUpdate = true;
     }
 
+    const heroReveal = smoothstep(0.03, 0.14, p);
     const inGoingInside = p >= 0.41 && p <= 0.48;
-    const dimFactor = inGoingInside ? 0.42 : 1.0;
+    const dimFactor = inGoingInside ? 0.42 : 0.14 + 0.86 * heroReveal;
     if (keyLightRef.current) {
       keyLightRef.current.intensity = THREE.MathUtils.lerp(
         keyLightRef.current.intensity,
@@ -146,7 +147,7 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
     if (rimLightRef.current) {
       rimLightRef.current.intensity = THREE.MathUtils.lerp(
         rimLightRef.current.intensity,
-        18 * dimFactor,
+        18 * (inGoingInside ? 0.42 : 0.35 + 0.65 * heroReveal),
         0.1
       );
     }

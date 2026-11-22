@@ -26,7 +26,7 @@ export const AcousticDust: React.FC<AcousticDustProps> = ({ quality }) => {
     for (let i = 0; i < count; i++) {
       positions[i * 3] = (rand() - 0.5) * 44; // x: -22..22
       positions[i * 3 + 1] = rand() * 12; // y: 0..12
-      positions[i * 3 + 2] = -95 + rand() * 145; // z: -95..50
+      positions[i * 3 + 2] = -95 + rand() * 102; // z: -95..7 (keep Hero open air completely particle-free)
       seeds[i] = rand() * Math.PI * 2;
     }
 

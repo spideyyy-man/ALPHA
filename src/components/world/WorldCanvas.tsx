@@ -191,14 +191,14 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
         </Environment>
 
         <Suspense fallback={null}>
-          {/* Continuous Obsidian Gallery Floor Guide Rails unifying all chambers (z=+46..-76) */}
+          {/* Continuous Obsidian Gallery Floor Guide Rails unifying chambers past threshold (z=+16..-76) */}
           {[-3.4, 3.4].map((xRail, idx) => (
-            <mesh key={`spine-rail-${idx}`} position={[xRail, 0.012, -15]}>
-              <boxGeometry args={[0.022, 0.014, 122]} />
+            <mesh key={`spine-rail-${idx}`} position={[xRail, 0.012, -30]}>
+              <boxGeometry args={[0.02, 0.012, 92]} />
               <meshStandardMaterial
                 color={idx === 0 ? PALETTE.cobalt : PALETTE.sodium}
                 emissive={idx === 0 ? PALETTE.cobalt : PALETTE.sodium}
-                emissiveIntensity={0.65}
+                emissiveIntensity={0.55}
                 toneMapped={false}
               />
             </mesh>

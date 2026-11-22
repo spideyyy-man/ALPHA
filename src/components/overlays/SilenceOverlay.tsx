@@ -42,9 +42,9 @@ export const SilenceOverlay: React.FC<SilenceOverlayProps> = ({
           </span>
         </h1>
 
-        <p className="body text-[#f1ece2]/75 max-w-md">
-          Move across the acoustic chamber to shape the waves, then scroll through
-          the gallery of sculpted ALPHA sound systems.
+        <p className="body text-[#f1ece2]/72 max-w-sm">
+          Sculpted architectural acoustics. Scroll to awaken the first vibration
+          and enter the gallery.
         </p>
 
         <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -58,12 +58,9 @@ export const SilenceOverlay: React.FC<SilenceOverlayProps> = ({
           </MagneticButton>
 
           {mode === 'immersive' && (
-            <div className="flex items-center gap-2.5 mono-label text-[10px] text-[#f1ece2]/50">
-              <span className="relative w-8 h-[1px] bg-[#f1ece2]/25 overflow-hidden">
-                <span className="absolute inset-0 bg-[#f2a33a] animate-pulse" />
-              </span>
-              <span>SCROLL TO ENTER</span>
-            </div>
+            <span className="mono-label text-[10px] text-[#f1ece2]/45">
+              SCROLL TO BEGIN
+            </span>
           )}
         </div>
       </div>
