@@ -28,6 +28,12 @@ test.describe('ALPHA RESONANCE WORLD — 3D Digital Experience & Flagship Store'
     await expect(page.locator('h1')).toContainText('Sound begins');
     await expect(page.locator('canvas')).toBeVisible();
 
+    // Verify Music Navigation toggle & aria-pressed accessibility state
+    const soundBtn = page.getByTestId('nav-sound-btn');
+    await expect(soundBtn).toHaveAttribute('aria-pressed', 'false');
+    await soundBtn.click();
+    await expect(soundBtn).toHaveAttribute('aria-pressed', 'true');
+
     await goToStation(page, 'monolith');
     const addMonolithBtn = page.getByTestId('monolith-add-cart');
     await addMonolithBtn.click();
@@ -127,10 +133,19 @@ test.describe('ALPHA RESONANCE WORLD — 3D Digital Experience & Flagship Store'
     await expect(page.locator('canvas')).toBeVisible({ timeout: 15000 });
   });
 
-  test('03 / Exhibition Plaza: focuses current speaker, adds to bag, closes with Esc, and filters category', async ({
+  test('03 / Exhibition Plaza: focuses current speaker, steps next sequentially, adds to bag, closes with Esc, and filters category', async ({
     page,
   }) => {
     await goToStation(page, 'exhibition');
+
+    await page.getByTestId('exhibit-next').click();
+    await expect(page.getByTestId('exhibit-caption')).toContainText('02 / 08', {
+      timeout: 10000,
+    });
+    await page.getByTestId('exhibit-prev').click();
+    await expect(page.getByTestId('exhibit-caption')).toContainText('01 / 08', {
+      timeout: 10000,
+    });
 
     await page.getByTestId('exhibit-view-current').click();
     const focusPanel = page.getByTestId('focus-panel');
@@ -309,24 +324,15 @@ test.describe('ALPHA RESONANCE WORLD — 3D Digital Experience & Flagship Store'
       await page.screenshot({
         path: `test-results/visual/${testInfo.project.name}-${st}.png`,
       });
-    }
-
-    // Also capture Phase 02 World 02 (Creator Studio) for visual inspection
-    await page.evaluate(() => {
-      const journey = document.getElementById('journey');
-      if (!journey) return;
-      const rect = journey.getBoundingClientRect();
-      const maxScroll = Math.max(1, journey.offsetHeight - window.innerHeight);
-      const y = rect.top + window.scrollY + maxScroll * 0.62;
-      if (window.lenis) {
-        window.lenis.scrollTo(y, { immediate: true });
+      if (st === 'worlds') {
+        // Capture Phase 02 World 02 (Creator Studio) smoothly right from Worlds arrival
+        await page.locator('[data-testid="world-step-creator"]').click();
+        await page.waitForTimeout(1400);
+        await page.screenshot({
+          path: `test-results/visual/${testInfo.project.name}-worlds-creator.png`,
+        });
       }
-      window.scrollTo(0, y);
-    });
-    await page.waitForTimeout(350);
-    await page.screenshot({
-      path: `test-results/visual/${testInfo.project.name}-worlds-creator.png`,
-    });
+    }
 
     // Also capture aerial overview at p=1.0 and Warranty section (#support)
     await page.evaluate(() => {

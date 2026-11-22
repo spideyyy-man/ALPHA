@@ -17,6 +17,8 @@ import { HardwareSubsystem } from '../../types';
 interface NavbarProps {
   station: StationId;
   soundEnabled: boolean;
+  soundVolume: number;
+  onChangeVolume: (val: number) => void;
   onToggleSound: () => void;
   isFallback2D: boolean;
   onToggleFallback: () => void;
@@ -34,6 +36,8 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   station,
   soundEnabled,
+  soundVolume,
+  onChangeVolume,
   onToggleSound,
   isFallback2D,
   onToggleFallback,
@@ -51,7 +55,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-40 px-4 sm:px-6 lg:px-10 py-3.5 pointer-events-none">
+      <header className="fixed top-0 left-0 right-0 z-40 px-4 sm:px-6 lg:px-10 py-3.5 pointer-events-none bg-gradient-to-b from-[#0b0e13]/92 via-[#0b0e13]/65 to-transparent">
         <div className="max-w-[1600px] mx-auto flex items-center justify-between gap-3">
           {/* Brand Mark */}
           <button
@@ -68,7 +72,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Center Station Rail (Desktop) */}
           <nav
             aria-label="World Stations"
-            className="pointer-events-auto hidden lg:flex items-center gap-1 px-2 py-1.5 rounded-full glass-panel relative isolate"
+            className="pointer-events-auto hidden lg:flex items-center gap-0.5 px-2 py-1.5 rounded-full glass-panel relative isolate shrink-0"
           >
             {STATIONS.map((st) => {
               const active = station === st.id;
@@ -78,7 +82,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   type="button"
                   data-testid={`nav-station-${st.id}`}
                   onClick={() => onNavigateStation(st.id)}
-                  className={`relative px-3 py-1.5 rounded-full mono-label text-[10px] transition-colors cursor-pointer ${
+                  className={`relative px-2.5 py-1.5 rounded-full mono-label text-[10px] whitespace-nowrap transition-colors cursor-pointer ${
                     active
                       ? 'text-[#0b0e13] font-medium'
                       : 'text-[#f1ece2]/70 hover:text-[#f1ece2]'
@@ -114,23 +118,40 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={onToggleSound}
-              aria-label={soundEnabled ? 'Mute Acoustic Engine' : 'Enable Acoustic Engine'}
-              data-testid="nav-sound-btn"
-              className={`p-2 rounded-full border transition-colors cursor-pointer ${
-                soundEnabled
-                  ? 'bg-[#f2a33a]/20 border-[#f2a33a] text-[#f2a33a]'
-                  : 'glass-panel text-[#f1ece2]/75 hover:text-[#f1ece2]'
-              }`}
-            >
-              {soundEnabled ? (
-                <Volume2 className="w-4 h-4" />
-              ) : (
-                <VolumeX className="w-4 h-4" />
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onToggleSound}
+                aria-pressed={soundEnabled}
+                aria-label={soundEnabled ? 'Mute Acoustic Engine' : 'Enable Acoustic Engine'}
+                data-testid="nav-sound-btn"
+                className={`p-2 rounded-full border transition-colors cursor-pointer ${
+                  soundEnabled
+                    ? 'bg-[#f2a33a]/20 border-[#f2a33a] text-[#f2a33a]'
+                    : 'glass-panel text-[#f1ece2]/75 hover:text-[#f1ece2]'
+                }`}
+              >
+                {soundEnabled ? (
+                  <Volume2 className="w-4 h-4" />
+                ) : (
+                  <VolumeX className="w-4 h-4" />
+                )}
+              </button>
+
+              {soundEnabled && (
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={soundVolume}
+                  onChange={(e) => onChangeVolume(parseFloat(e.target.value))}
+                  aria-label="Soundtrack Volume"
+                  data-testid="nav-volume-slider"
+                  className="hidden sm:block w-14 studio-slider accent-[#f2a33a]"
+                />
               )}
-            </button>
+            </div>
 
             <button
               type="button"

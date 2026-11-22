@@ -1,5 +1,6 @@
 import React from 'react';
 import { Text } from '@react-three/drei';
+import * as THREE from 'three';
 import { PALETTE } from '../../world/palette';
 
 interface WorldTextProps {
@@ -42,6 +43,7 @@ export const WorldText: React.FC<WorldTextProps> = ({
       textAlign="center"
       lineHeight={1.25}
       material-fog={true}
+      material-side={THREE.FrontSide}
       material-transparent={opacity < 1}
       material-opacity={opacity}
     >

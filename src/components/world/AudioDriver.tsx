@@ -1,10 +1,14 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { world } from '../../world/state';
 import { acousticEngine } from '../../utils/audioEngine';
 
 export const AudioDriver: React.FC = () => {
+  const lastSyncRef = useRef(0);
+
   useFrame((state) => {
+    const t = state.clock.getElapsedTime();
+
     if (world.reduced) {
       world.audio.level = 0.12;
       world.audio.bass = 0.12;
@@ -15,6 +19,10 @@ export const AudioDriver: React.FC = () => {
     }
 
     if (world.audio.enabled) {
+      if (t - lastSyncRef.current > 0.12) {
+        lastSyncRef.current = t;
+        acousticEngine.syncNarrative(world.progress, world.station);
+      }
       const levels = acousticEngine.getLevels();
       world.audio.level = levels.level;
       world.audio.bass = levels.bass;
@@ -22,7 +30,6 @@ export const AudioDriver: React.FC = () => {
       world.audio.treble = levels.treble;
       world.audio.kickAge = levels.kickAge;
     } else {
-      const t = state.clock.getElapsedTime();
       const breath = 0.15 + 0.1 * Math.sin(t * 0.8);
       world.audio.level = breath;
       world.audio.bass = breath * 1.1;

@@ -80,13 +80,13 @@ const KEYFRAMES: Keyframe[] = [
   { p: 0.45, pos: [1.6, 2.3, -3.5], target: [0, 2.0, -18], fov: 45 },
   { p: 0.495, pos: [0, 4.1, -16], target: [0, 0.75, -33], fov: 43 },
   // Phase 02 World 01: The Explorer (Coastal Trail Overlook)
-  { p: 0.555, pos: [15.4, 2.15, -28.8], target: [18.1, 1.15, -34.0], fov: 38 },
+  { p: 0.555, pos: [14.8, 2.35, -27.8], target: [18.0, 0.95, -34.0], fov: 38 },
   // Phase 02 World 02: The Creator (Midnight Listening & Drafting Loft)
-  { p: 0.62, pos: [30.2, 2.0, -39.4], target: [34.1, 1.38, -42.1], fov: 36 },
+  { p: 0.62, pos: [28.3, 2.25, -39.2], target: [34.0, 1.25, -42.0], fov: 40 },
   // Phase 02 World 03: The Social One (Twilight Rooftop Terrace)
-  { p: 0.68, pos: [24.2, 2.95, -56.4], target: [30.0, 1.25, -58.0], fov: 42 },
+  { p: 0.68, pos: [23.8, 3.05, -56.4], target: [30.0, 1.25, -58.0], fov: 42 },
   // Phase 02 World 04: The Sanctuary Builder (Home Cinema Sanctuary)
-  { p: 0.735, pos: [13.2, 2.05, -68.0], target: [16.4, 1.35, -64.8], fov: 40 },
+  { p: 0.735, pos: [12.4, 2.15, -69.2], target: [16.0, 1.25, -64.0], fov: 40 },
   {
     p: 0.77,
     pos: [k9.pos.x, k9.pos.y, k9.pos.z],

@@ -116,18 +116,19 @@ export const AtelierOverlay: React.FC<AtelierOverlayProps> = ({
       )}
 
       <div
-        className="w-full md:w-[365px] glass-panel rounded-2xl p-3.5 sm:p-5 space-y-2 sm:space-y-2.5 pointer-events-auto max-h-[48vh] md:max-h-[86vh] overflow-y-auto"
+        className="w-full md:w-[365px] glass-panel rounded-2xl p-3.5 sm:p-5 flex flex-col pointer-events-auto max-h-[45vh] md:max-h-[86vh]"
         data-lenis-prevent
       >
-        <div>
-          <div className="mono-label text-[10px] text-[#f2a33a]">BESPOKE STUDIO</div>
-          <h2
-            data-split
-            className="font-bold uppercase tracking-[-0.025em] text-[#f1ece2] mt-0.5 text-2xl sm:text-3xl leading-none"
-          >
-            Make it yours.
-          </h2>
-        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto space-y-2 sm:space-y-2.5 pr-0.5">
+          <div>
+            <div className="mono-label text-[10px] text-[#f2a33a]">BESPOKE STUDIO</div>
+            <h2
+              data-split
+              className="font-bold uppercase tracking-[-0.025em] text-[#f1ece2] mt-0.5 text-xl sm:text-3xl leading-none"
+            >
+              Make it yours.
+            </h2>
+          </div>
 
         {/* 1. Architecture Selector */}
         <div className="space-y-1.5">
@@ -222,10 +223,11 @@ export const AtelierOverlay: React.FC<AtelierOverlayProps> = ({
               );
             })}
           </div>
+          </div>
         </div>
 
-        {/* Summary & Add to Bag */}
-        <div className="pt-2.5 border-t border-[#f1ece2]/12 space-y-2.5">
+        {/* Summary & Add to Bag (Pinned Bottom Bar so CTA never clips on mobile) */}
+        <div className="shrink-0 pt-2.5 mt-2 border-t border-[#f1ece2]/12 space-y-1.5 sm:space-y-2.5">
           <div
             data-testid="config-summary-text"
             className="mono-label text-[10px] text-[#f1ece2]/75 leading-relaxed"

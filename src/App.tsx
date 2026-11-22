@@ -83,6 +83,9 @@ export default function App() {
   const [breakdownPhase, setBreakdownPhase] = useState<number>(0);
   const [worldPhase, setWorldPhase] = useState<number>(0);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
+  const [soundVolume, setSoundVolume] = useState<number>(() =>
+    acousticEngine.getVolume()
+  );
 
   // E-Commerce State
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
@@ -375,6 +378,11 @@ export default function App() {
     ScrollTrigger.refresh();
   }, [mode]);
 
+  const handleChangeVolume = (val: number) => {
+    setSoundVolume(val);
+    acousticEngine.setVolume(val);
+  };
+
   const handleToggleSound = () => {
     setSoundEnabled((prev) => {
       const next = !prev;
@@ -524,6 +532,8 @@ export default function App() {
       <Navbar
         station={station}
         soundEnabled={soundEnabled}
+        soundVolume={soundVolume}
+        onChangeVolume={handleChangeVolume}
         onToggleSound={handleToggleSound}
         isFallback2D={isFallback2D}
         onToggleFallback={() => setIsFallback2D((prev) => !prev)}

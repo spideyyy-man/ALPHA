@@ -170,25 +170,25 @@ export const PersonaWorlds: React.FC = () => {
             <meshStandardMaterial color="#384036" roughness={0.88} />
           </mesh>
 
-          {/* REAL ALPHA PRODUCT: ALPHA Nomad Pro ($229, IP67 Olive) on wet bench */}
-          <group position={[0.48, 1.06, 0.08]} rotation={[0, -0.28, 0]}>
-            <BlobShadow position={[0, -0.24, 0]} size={0.85} opacity={0.55} />
+          {/* REAL ALPHA PRODUCT: ALPHA Nomad Pro ($229, IP67 Olive) resting flush on wet bench */}
+          <group position={[0.48, 0.81, 0.08]} rotation={[0, -0.28, 0]}>
+            <BlobShadow position={[0, 0.01, 0]} size={0.85} opacity={0.55} />
             <SpeakerLite
               productId="alpha-nomad-pro"
               formFactor="portable"
               finish="olive"
-              scale={0.72}
+              scale={0.7}
               highlight={0.35}
             />
           </group>
 
           {/* Companion ALPHA Pulse Go ($129, Signal Vermilion) clipped near pack */}
-          <group position={[1.25, 0.96, 0.22]} rotation={[0, -0.5, 0]}>
+          <group position={[1.38, 0.81, 0.24]} rotation={[0, -0.5, 0]}>
             <SpeakerLite
               productId="alpha-pulse-mini"
               formFactor="portable"
               finish="vermilion"
-              scale={0.48}
+              scale={0.46}
               highlight={0.25}
             />
           </group>
@@ -202,7 +202,7 @@ export const PersonaWorlds: React.FC = () => {
       {/* WORLD 02 — THE CREATOR: Midnight Drafting & Vinyl Listening Loft    */}
       {/* Center: [34, 0, -42]                                                */}
       {/* =================================================================== */}
-      <group ref={creatorGroupRef} position={[34, 0, -42]} rotation={[0, -0.95, 0]}>
+      <group ref={creatorGroupRef} position={[34, 0, -42]} rotation={[0, -1.1, 0]}>
         {/* Timber Studio Floor Plate */}
         <mesh position={[0, 0.08, 0]} receiveShadow>
           <boxGeometry args={[8.4, 0.16, 6.2]} />
@@ -288,28 +288,31 @@ export const PersonaWorlds: React.FC = () => {
             <meshStandardMaterial color="#3c281c" roughness={0.78} />
           </mesh>
 
-          {/* REAL ALPHA PRODUCT: Matched L/R ALPHA Reference Duo ($1,149) + Magnetic Iso-Docks ($79) */}
-          {[-1.58, 1.58].map((sx, idx) => (
+          {/* REAL ALPHA PRODUCT: Matched L/R ALPHA Reference Duo ($1,149) + Magnetic Iso-Docks ($79) flush on desk */}
+          {[-1.52, 1.52].map((sx, idx) => (
             <group
               key={idx}
-              position={[sx, 1.58, -0.08]}
-              rotation={[0, sx < 0 ? 0.24 : -0.24, 0]}
+              position={[sx, 0.99, -0.08]}
+              rotation={[0, sx < 0 ? 0.22 : -0.22, 0]}
             >
-              {/* Magnetic Iso-Dock decoupling plinth beneath each monitor */}
+              {/* Magnetic Iso-Dock decoupling plinth flush on desk top */}
               <SpeakerLite
                 productId="alpha-iso-dock"
                 formFactor="portable"
                 finish="titanium"
-                scale={0.75}
+                scale={0.72}
                 isAccessory
               />
-              <SpeakerLite
-                productId="alpha-studio-duo"
-                formFactor="monolith"
-                finish="brass"
-                scale={0.72}
-                highlight={0.25}
-              />
+              {/* Individual Left/Right matched Reference channel cabinet */}
+              <group position={[0, 0.09, 0]}>
+                <SpeakerLite
+                  productId="alpha-monolith-01"
+                  formFactor="monolith"
+                  finish="brass"
+                  scale={0.68}
+                  highlight={0.25}
+                />
+              </group>
             </group>
           ))}
         </group>
@@ -399,9 +402,9 @@ export const PersonaWorlds: React.FC = () => {
           ))}
         </group>
 
-        {/* REAL ALPHA PRODUCT: ALPHA Titan 800 ($849, 800W Party Tower) beside DJ Booth */}
-        <group position={[2.45, 1.38, -1.05]} rotation={[0, -0.45, 0]}>
-          <BlobShadow position={[0, -1.2, 0]} size={1.6} opacity={0.6} />
+        {/* REAL ALPHA PRODUCT: ALPHA Titan 800 ($849, 800W Party Tower) grounded beside DJ Booth */}
+        <group position={[2.45, 0.16, -1.05]} rotation={[0, -0.45, 0]}>
+          <BlobShadow position={[0, 0.01, 0]} size={1.6} opacity={0.6} />
           <SpeakerLite
             productId="alpha-titan-800"
             formFactor="party"
@@ -476,8 +479,8 @@ export const PersonaWorlds: React.FC = () => {
           </mesh>
         </group>
 
-        {/* REAL ALPHA PRODUCTS: ALPHA Arc Cinema Bar ($749, Atmos) on Credenza + Terra Sub ($499, 22 Hz) */}
-        <group position={[0, 1.1, -2.05]}>
+        {/* REAL ALPHA PRODUCTS: ALPHA Arc Cinema Bar ($749, Atmos) flush on Credenza + Terra Sub ($499, 22 Hz) on Floor */}
+        <group position={[0, 0.92, -2.05]}>
           <SpeakerLite
             productId="alpha-arc-atmos"
             formFactor="soundbar"
@@ -486,8 +489,8 @@ export const PersonaWorlds: React.FC = () => {
             highlight={0.3}
           />
         </group>
-        <group position={[2.95, 0.72, -1.95]} rotation={[0, -0.18, 0]}>
-          <BlobShadow position={[0, -0.52, 0]} size={1.15} opacity={0.55} />
+        <group position={[2.95, 0.16, -1.95]} rotation={[0, -0.18, 0]}>
+          <BlobShadow position={[0, 0.01, 0]} size={1.15} opacity={0.55} />
           <SpeakerLite
             productId="alpha-terra-sub"
             formFactor="monolith"

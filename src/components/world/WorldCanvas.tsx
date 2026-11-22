@@ -192,6 +192,11 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
         </Environment>
 
         <Suspense fallback={null}>
+          {/* Seamless Deep Obsidian Sub-Floor Skirt preventing sharp ground cutoff on aerial zoom */}
+          <mesh position={[0, -0.06, -54]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <planeGeometry args={[240, 160]} />
+            <meshStandardMaterial color={PALETTE.ink} roughness={0.9} metalness={0.1} />
+          </mesh>
           {/* Architectural Hall Horizon Rails bridging Entry Threshold to Soundstage (z=+16..-18) */}
           {[-3.4, 3.4].map((xRail, idx) => (
             <mesh key={`spine-rail-${idx}`} position={[xRail, 0.012, -1]}>

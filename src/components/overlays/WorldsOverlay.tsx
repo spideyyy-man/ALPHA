@@ -78,14 +78,14 @@ export const WorldsOverlay: React.FC<WorldsOverlayProps> = ({
         />
       )}
 
-      <div className="max-w-[1440px] mx-auto w-full flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="max-w-[1440px] mx-auto w-full flex flex-col md:flex-row md:items-end justify-between gap-2.5 md:gap-4">
         {/* Compact Side World Story & Step Switcher */}
-        <div className="glass-panel rounded-2xl p-4 sm:p-5 max-w-md space-y-3 pointer-events-auto">
-          <div className="flex items-center justify-between gap-3">
-            <span className="mono-label text-[10px] text-[#4a7cf0]">
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-5 max-w-md space-y-2 md:space-y-3 pointer-events-auto">
+          <div className="flex items-center justify-between gap-2">
+            <span className="mono-label text-[9px] sm:text-[10px] text-[#4a7cf0] truncate">
               {active.setting}
             </span>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 shrink-0">
               {PERSONA_WORLDS.map((w, idx) => (
                 <button
                   key={w.id}
@@ -108,21 +108,21 @@ export const WorldsOverlay: React.FC<WorldsOverlayProps> = ({
           <div>
             <h2
               data-testid="world-title"
-              className="text-xl sm:text-2xl font-bold text-[#f1ece2]"
+              className="text-lg sm:text-2xl font-bold text-[#f1ece2]"
             >
               {active.title}
             </h2>
-            <p className="text-xs sm:text-sm text-[#f1ece2]/72 mt-1 leading-relaxed">
+            <p className="hidden sm:block text-xs sm:text-sm text-[#f1ece2]/72 mt-1 leading-relaxed">
               {active.story}
             </p>
           </div>
         </div>
 
         {/* Inline Product Context Chips (using verified catalog specs) */}
-        <div className="glass-panel rounded-2xl p-3.5 sm:p-4 max-w-sm w-full space-y-2.5 pointer-events-auto">
+        <div className="glass-panel rounded-2xl p-3 sm:p-4 max-w-sm w-full space-y-2 pointer-events-auto">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="mono-label text-[10px] text-[#f2a33a]">
+              <div className="hidden sm:block mono-label text-[10px] text-[#f2a33a]">
                 {primaryProduct.categoryLabel}
               </div>
               <div className="text-sm sm:text-base font-bold text-[#f1ece2] truncate">
@@ -132,13 +132,13 @@ export const WorldsOverlay: React.FC<WorldsOverlayProps> = ({
                 {primaryProduct.shortSpec}
               </div>
             </div>
-            <div className="font-bold text-base text-[#f1ece2] shrink-0">
+            <div className="font-bold text-sm sm:text-base text-[#f1ece2] shrink-0">
               ${primaryProduct.price}
             </div>
           </div>
 
           {secondaryProduct && (
-            <div className="text-[11px] text-[#f1ece2]/65 pt-1.5 border-t border-[#f1ece2]/10 flex items-center justify-between gap-2">
+            <div className="hidden sm:flex text-[11px] text-[#f1ece2]/65 pt-1.5 border-t border-[#f1ece2]/10 items-center justify-between gap-2">
               <span className="truncate">
                 Paired in space: <strong className="text-[#f1ece2]">{secondaryProduct.name}</strong>
               </span>
