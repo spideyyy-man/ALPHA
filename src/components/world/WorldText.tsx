@@ -1,0 +1,51 @@
+import React from 'react';
+import { Text } from '@react-three/drei';
+import { PALETTE } from '../../world/palette';
+
+interface WorldTextProps {
+  children: string;
+  position?: [number, number, number];
+  rotation?: [number, number, number];
+  fontSize?: number;
+  color?: string;
+  anchorX?: 'left' | 'center' | 'right';
+  anchorY?: 'top' | 'middle' | 'bottom';
+  letterSpacing?: number;
+  maxWidth?: number;
+  opacity?: number;
+}
+
+export const WorldText: React.FC<WorldTextProps> = ({
+  children,
+  position = [0, 0, 0],
+  rotation = [0, 0, 0],
+  fontSize = 1,
+  color = PALETTE.bone,
+  anchorX = 'center',
+  anchorY = 'middle',
+  letterSpacing = -0.02,
+  maxWidth,
+  opacity = 1,
+}) => {
+  return (
+    <Text
+      font="/fonts/archivo-800.woff"
+      sdfGlyphSize={32}
+      position={position}
+      rotation={rotation}
+      fontSize={fontSize}
+      color={color}
+      anchorX={anchorX}
+      anchorY={anchorY}
+      letterSpacing={letterSpacing}
+      maxWidth={maxWidth}
+      textAlign="center"
+      lineHeight={1.25}
+      material-fog={true}
+      material-transparent={opacity < 1}
+      material-opacity={opacity}
+    >
+      {children}
+    </Text>
+  );
+};
