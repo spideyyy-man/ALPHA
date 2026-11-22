@@ -28,7 +28,7 @@ export const ResonanceRings: React.FC = () => {
 
   useFrame((state) => {
     const p = world.progress;
-    const isVisible = p >= 0.38 && p <= 0.5;
+    const isVisible = p >= 0.39 && p <= 0.5;
     if (groupRef.current) {
       groupRef.current.visible = isVisible;
     }
@@ -39,9 +39,9 @@ export const ResonanceRings: React.FC = () => {
     const level = world.audio.level;
     const freqNorm = Math.max(0, Math.min(1, (freq - 1) / 5));
 
-    // Smoothly emerge as visitor transitions from Anatomy breakdown into Going Inside (p 0.39 -> 0.46)
+    // Smoothly emerge as visitor transitions from Anatomy breakdown into Going Inside (p 0.40 -> 0.46)
     const approachScale =
-      p < 0.39 ? 0.72 : 0.72 + 0.34 * Math.min(1, (p - 0.39) / 0.07);
+      p < 0.4 ? 0.72 : 0.72 + 0.34 * Math.min(1, (p - 0.4) / 0.06);
 
     for (let i = 0; i < RING_COUNT; i++) {
       const z = -2.8 - i * 0.65;

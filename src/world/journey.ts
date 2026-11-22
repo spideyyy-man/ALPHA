@@ -9,9 +9,9 @@ export type StationId =
   | 'atelier';
 
 export const STATIONS = [
-  { id: 'silence', code: '', label: 'Intro', start: 0, end: 0.1, rest: 0.02 },
-  { id: 'monolith', code: '', label: 'Flagship', start: 0.1, end: 0.23, rest: 0.18 },
-  { id: 'inside', code: '', label: 'Anatomy', start: 0.23, end: 0.46, rest: 0.25 },
+  { id: 'silence', code: '', label: 'Intro', start: 0, end: 0.18, rest: 0.02 },
+  { id: 'monolith', code: '', label: 'Flagship', start: 0.18, end: 0.26, rest: 0.22 },
+  { id: 'inside', code: '', label: 'Anatomy', start: 0.26, end: 0.46, rest: 0.275 },
   { id: 'field', code: '', label: 'Soundstage', start: 0.46, end: 0.6, rest: 0.53 },
   { id: 'exhibition', code: '', label: 'Collection', start: 0.6, end: 0.84, rest: 0.6 },
   { id: 'atelier', code: '', label: 'Studio', start: 0.84, end: 1.0, rest: 0.94 },
@@ -67,15 +67,16 @@ const k9 = orbitPose(0.6);
 const k10 = orbitPose(0.84);
 
 const KEYFRAMES: Keyframe[] = [
-  { p: 0.0, pos: [0, 1.9, 41], target: [0, 2.25, 0], fov: 36 },
-  { p: 0.1, pos: [0, 2.05, 23], target: [0, 2.25, 0], fov: 38 },
-  { p: 0.15, pos: [3.4, 2.25, 10.6], target: [0, 2.35, 0], fov: 36 },
-  { p: 0.19, pos: [6.4, 2.95, 7.2], target: [-1.5, 2.2, 0], fov: 36 },
-  { p: 0.23, pos: [7.2, 3.2, 8.6], target: [-1.25, 2.35, 0.15], fov: 42 },
-  { p: 0.33, pos: [9.0, 3.45, 6.2], target: [-1.15, 2.4, 0.1], fov: 44 },
-  { p: 0.42, pos: [6.2, 2.8, 2.8], target: [-0.65, 2.25, -0.8], fov: 44 },
+  { p: 0.0, pos: [0, 1.9, 41], target: [0, 2.2, 0], fov: 36 },
+  { p: 0.07, pos: [0, 1.95, 31], target: [0, 2.1, 0], fov: 37 },
+  { p: 0.13, pos: [0, 2.05, 20.5], target: [0, 2.25, 0], fov: 38 },
+  { p: 0.18, pos: [3.2, 2.25, 11.2], target: [0, 2.3, 0], fov: 36 },
+  { p: 0.22, pos: [6.4, 2.95, 7.2], target: [-1.5, 2.2, 0], fov: 36 },
+  { p: 0.26, pos: [7.2, 3.2, 8.6], target: [-1.25, 2.35, 0.15], fov: 42 },
+  { p: 0.34, pos: [9.0, 3.45, 6.2], target: [-1.15, 2.4, 0.1], fov: 44 },
+  { p: 0.41, pos: [6.2, 2.8, 2.8], target: [-0.65, 2.25, -0.8], fov: 44 },
   { p: 0.45, pos: [1.6, 2.3, -3.5], target: [0, 2.0, -18], fov: 45 },
-  { p: 0.48, pos: [0, 3.4, -14], target: [0, 0.9, -31], fov: 42 },
+  { p: 0.49, pos: [0, 3.4, -14], target: [0, 0.9, -31], fov: 42 },
   { p: 0.53, pos: [0, 4.4, -18], target: [0, 0.65, -35], fov: 44 },
   {
     p: 0.6,
@@ -148,7 +149,7 @@ export function getCameraPose(
 
   if (isMobile) {
     // Center product compositionally in upper portrait half above bottom mobile cards
-    if (p >= 0.12 && p < 0.43) {
+    if (p >= 0.17 && p < 0.44) {
       out.target.x *= 0.18;
       out.target.y -= 0.55;
     } else if (p >= 0.86 && p <= 0.97) {
@@ -218,17 +219,17 @@ export function exhibitIndexAt(p: number): number {
 }
 
 /**
- * Returns 0..4 for the five sequential scroll breakdown phases inside station 'inside' (p in 0.23..0.43).
+ * Returns 0..4 for the five sequential scroll breakdown phases inside station 'inside' (p in 0.26..0.41).
  */
 export function breakdownPhaseAt(p: number): number {
-  const clamped = Math.max(0.23, Math.min(0.4299, p));
-  const norm = (clamped - 0.23) / 0.2;
+  const clamped = Math.max(0.26, Math.min(0.4099, p));
+  const norm = (clamped - 0.26) / 0.15;
   return Math.min(4, Math.max(0, Math.floor(norm * 5)));
 }
 
 export function progressForBreakdownPhase(phaseIdx: number): number {
   const idx = Math.min(4, Math.max(0, phaseIdx));
-  return 0.25 + idx * 0.04;
+  return 0.275 + idx * 0.03;
 }
 
 export function scrollYFor(p: number): number {

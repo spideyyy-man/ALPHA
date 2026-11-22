@@ -116,7 +116,7 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
     ringsMaterial.uniforms.uKickAge.value = kickAge;
 
     if (platformRef.current) {
-      const rise = smoothstep(0.05, 0.16, p);
+      const rise = smoothstep(0.11, 0.21, p);
       platformRef.current.position.y = -0.25 + rise * 0.25;
     }
 
@@ -133,7 +133,7 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
       qrdMeshRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    const heroReveal = smoothstep(0.03, 0.14, p);
+    const heroReveal = smoothstep(0.11, 0.21, p);
     const inGoingInside = p >= 0.41 && p <= 0.48;
     const dimFactor = inGoingInside ? 0.42 : 0.14 + 0.86 * heroReveal;
     if (keyLightRef.current) {
@@ -155,14 +155,14 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
   const getHeroExplosion = () => {
     if (world.explosionOverride !== null) return world.explosionOverride;
     const p = world.progress;
-    const enter = smoothstep(0.21, 0.245, p);
-    const exit = 1 - smoothstep(0.425, 0.46, p);
-    return enter * exit * (0.72 + 0.28 * smoothstep(0.245, 0.36, p));
+    const enter = smoothstep(0.245, 0.27, p);
+    const exit = 1 - smoothstep(0.415, 0.455, p);
+    return enter * exit * (0.72 + 0.28 * smoothstep(0.27, 0.38, p));
   };
 
   const getScrollHighlightedPart = (): HardwareSubsystem => {
     const p = world.progress;
-    if (p >= 0.23 && p < 0.43) {
+    if (p >= 0.26 && p < 0.41) {
       const idx = breakdownPhaseAt(p);
       return HARDWARE_COMPONENTS[idx]?.subsystem ?? 'all';
     }

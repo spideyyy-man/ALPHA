@@ -70,11 +70,11 @@ test.describe('ALPHA RESONANCE WORLD — 3D Digital Experience & Flagship Store'
     });
 
     const expectedPhases = [
-      { p: 0.25, title: 'Unibody Chamfered Acoustic Frame' },
-      { p: 0.29, title: 'Signal Horizon Waveguide & Slit' },
-      { p: 0.33, title: 'Long-Throw Neodymium Woofer & Coaxial Dome' },
-      { p: 0.37, title: 'Force-Cancelling Dual Passive Radiators' },
-      { p: 0.41, title: 'Class-D DSP Amp & High-Density Battery Pack' },
+      { p: 0.275, title: 'Unibody Chamfered Acoustic Frame' },
+      { p: 0.305, title: 'Signal Horizon Waveguide & Slit' },
+      { p: 0.335, title: 'Long-Throw Neodymium Woofer & Coaxial Dome' },
+      { p: 0.365, title: 'Force-Cancelling Dual Passive Radiators' },
+      { p: 0.395, title: 'Class-D DSP Amp & High-Density Battery Pack' },
     ];
     for (const stage of expectedPhases) {
       await scrollToFraction(stage.p);
@@ -82,7 +82,7 @@ test.describe('ALPHA RESONANCE WORLD — 3D Digital Experience & Flagship Store'
     }
 
     // Scroll backward and confirm phase returns cleanly to Part 01
-    await scrollToFraction(0.25);
+    await scrollToFraction(0.275);
     await expect(phaseTitle).toHaveText(expectedPhases[0].title, {
       timeout: 6000,
     });

@@ -242,9 +242,9 @@ export default function App() {
       const splits: SplitText[] = [];
 
       const WINDOWS: Record<StationId, { fadeIn: number; fadeOut: number }> = {
-        silence: { fadeIn: 0, fadeOut: 0.088 },
-        monolith: { fadeIn: 0.102, fadeOut: 0.222 },
-        inside: { fadeIn: 0.228, fadeOut: 0.456 },
+        silence: { fadeIn: 0, fadeOut: 0.115 },
+        monolith: { fadeIn: 0.175, fadeOut: 0.252 },
+        inside: { fadeIn: 0.258, fadeOut: 0.456 },
         field: { fadeIn: 0.462, fadeOut: 0.585 },
         exhibition: { fadeIn: 0.59, fadeOut: 0.844 },
         atelier: { fadeIn: 0.856, fadeOut: 0.975 },
@@ -614,7 +614,7 @@ export default function App() {
         <div
           id="journey"
           className="relative w-full pointer-events-none"
-          style={{ height: isMobile ? '1050vh' : '1200vh' }}
+          style={{ height: isMobile ? '1280vh' : '1450vh' }}
         >
           {STATIONS.map((st) => (
             <div
