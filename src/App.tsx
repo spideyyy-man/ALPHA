@@ -12,6 +12,7 @@ import { SilenceOverlay } from './components/overlays/SilenceOverlay';
 import { MonolithOverlay } from './components/overlays/MonolithOverlay';
 import { InsideOverlay } from './components/overlays/InsideOverlay';
 import { FieldOverlay } from './components/overlays/FieldOverlay';
+import { WorldsOverlay } from './components/overlays/WorldsOverlay';
 import { ExhibitionOverlay } from './components/overlays/ExhibitionOverlay';
 import { AtelierOverlay } from './components/overlays/AtelierOverlay';
 import { ProductFocusPanel } from './components/overlays/ProductFocusPanel';
@@ -29,6 +30,8 @@ import {
   exhibitIndexAt,
   breakdownPhaseAt,
   progressForBreakdownPhase,
+  worldPhaseAt,
+  progressForWorldPhase,
   scrollYFor,
 } from './world/journey';
 import { getInitialQualityTier } from './world/quality';
@@ -78,6 +81,7 @@ export default function App() {
   const [activeSubsystem, setActiveSubsystem] =
     useState<HardwareSubsystem>('all');
   const [breakdownPhase, setBreakdownPhase] = useState<number>(0);
+  const [worldPhase, setWorldPhase] = useState<number>(0);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
 
   // E-Commerce State
@@ -180,6 +184,9 @@ export default function App() {
         const st = stationAt(p);
         world.station = st;
         setStation(st);
+        if (st === 'worlds') {
+          setWorldPhase(worldPhaseAt(p));
+        }
         if (st === 'exhibition') {
           setCurrentExhibit(exhibitIndexAt(p));
         }
@@ -244,10 +251,11 @@ export default function App() {
       const WINDOWS: Record<StationId, { fadeIn: number; fadeOut: number }> = {
         silence: { fadeIn: 0, fadeOut: 0.115 },
         monolith: { fadeIn: 0.175, fadeOut: 0.252 },
-        inside: { fadeIn: 0.258, fadeOut: 0.456 },
-        field: { fadeIn: 0.462, fadeOut: 0.585 },
-        exhibition: { fadeIn: 0.59, fadeOut: 0.844 },
-        atelier: { fadeIn: 0.856, fadeOut: 0.975 },
+        inside: { fadeIn: 0.258, fadeOut: 0.452 },
+        field: { fadeIn: 0.462, fadeOut: 0.525 },
+        worlds: { fadeIn: 0.534, fadeOut: 0.762 },
+        exhibition: { fadeIn: 0.768, fadeOut: 0.895 },
+        atelier: { fadeIn: 0.905, fadeOut: 0.978 },
       };
 
       STATIONS.forEach((st) => {
@@ -301,6 +309,7 @@ export default function App() {
       let lastStation: StationId = 'silence';
       let lastExhibit = 0;
       let lastPhase = 0;
+      let lastWorldPhase = 0;
 
       const trigger = ScrollTrigger.create({
         trigger: '#journey',
@@ -331,6 +340,14 @@ export default function App() {
             if (nextPhase !== lastPhase) {
               lastPhase = nextPhase;
               setBreakdownPhase(nextPhase);
+            }
+          }
+
+          if (nextStation === 'worlds') {
+            const nextWorld = worldPhaseAt(p);
+            if (nextWorld !== lastWorldPhase) {
+              lastWorldPhase = nextWorld;
+              setWorldPhase(nextWorld);
             }
           }
 
@@ -470,7 +487,7 @@ export default function App() {
 
   const handleLocateInWorld = (index: number) => {
     setIsIndexOpen(false);
-    const dwellP = 0.6 + (index / 7) * 0.24;
+    const dwellP = 0.77 + (index / 7) * 0.13;
     if (window.lenis && mode === 'immersive') {
       const targetY = scrollYFor(dwellP);
       let focused = false;
@@ -580,12 +597,22 @@ export default function App() {
           onToggleSound={handleToggleSound}
         />
         <FieldOverlay mode={mode} soundEnabled={soundEnabled} />
+        <WorldsOverlay
+          mode={mode}
+          worldPhase={worldPhase}
+          onGoToWorld={(idx) => goToProgress(progressForWorldPhase(idx))}
+          onAddToCart={(p) => {
+            handleAddToCart(p);
+            setIsCartOpen(true);
+          }}
+          onInspectProduct={(p) => setInspectedProduct(p)}
+        />
         <ExhibitionOverlay
           mode={mode}
           activeCategory={activeCategory}
           onSelectCategory={setActiveCategory}
           currentExhibit={currentExhibit}
-          onGoToExhibit={(idx) => goToProgress(0.6 + (idx / 7) * 0.24)}
+          onGoToExhibit={(idx) => goToProgress(0.77 + (idx / 7) * 0.13)}
           onFocusCurrent={() => openFocusAtIndex(currentExhibit)}
           onOpenIndex={() => setIsIndexOpen(true)}
           onAddToCart={(p) => {
@@ -614,7 +641,7 @@ export default function App() {
         <div
           id="journey"
           className="relative w-full pointer-events-none"
-          style={{ height: isMobile ? '1280vh' : '1450vh' }}
+          style={{ height: isMobile ? '1520vh' : '1775vh' }}
         >
           {STATIONS.map((st) => (
             <div

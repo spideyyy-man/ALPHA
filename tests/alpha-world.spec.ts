@@ -299,6 +299,7 @@ test.describe('ALPHA RESONANCE WORLD — 3D Digital Experience & Flagship Store'
       'monolith',
       'inside',
       'field',
+      'worlds',
       'exhibition',
       'atelier',
     ];
@@ -309,6 +310,23 @@ test.describe('ALPHA RESONANCE WORLD — 3D Digital Experience & Flagship Store'
         path: `test-results/visual/${testInfo.project.name}-${st}.png`,
       });
     }
+
+    // Also capture Phase 02 World 02 (Creator Studio) for visual inspection
+    await page.evaluate(() => {
+      const journey = document.getElementById('journey');
+      if (!journey) return;
+      const rect = journey.getBoundingClientRect();
+      const maxScroll = Math.max(1, journey.offsetHeight - window.innerHeight);
+      const y = rect.top + window.scrollY + maxScroll * 0.62;
+      if (window.lenis) {
+        window.lenis.scrollTo(y, { immediate: true });
+      }
+      window.scrollTo(0, y);
+    });
+    await page.waitForTimeout(350);
+    await page.screenshot({
+      path: `test-results/visual/${testInfo.project.name}-worlds-creator.png`,
+    });
 
     // Also capture aerial overview at p=1.0 and Warranty section (#support)
     await page.evaluate(() => {

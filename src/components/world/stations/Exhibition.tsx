@@ -45,7 +45,7 @@ export const Exhibition: React.FC<ExhibitionProps> = ({
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
     const p = world.progress;
-    const isVisible = (p >= 0.56 && p <= 0.87) || p > 0.95;
+    const isVisible = (p >= 0.72 && p <= 0.93) || p > 0.96;
     if (groupRef.current) {
       groupRef.current.visible = isVisible;
     }

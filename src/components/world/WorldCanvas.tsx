@@ -22,6 +22,7 @@ import { SilenceTunnel } from './stations/SilenceTunnel';
 import { MonolithHall } from './stations/MonolithHall';
 import { ResonanceRings } from './stations/ResonanceRings';
 import { WaveField } from './stations/WaveField';
+import { PersonaWorlds } from './stations/PersonaWorlds';
 import { Exhibition } from './stations/Exhibition';
 import { Atelier } from './stations/Atelier';
 import {
@@ -214,6 +215,7 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
           />
           <ResonanceRings />
           <WaveField quality={quality} />
+          <PersonaWorlds />
           <Exhibition
             activeCategory={activeCategory}
             currentExhibit={currentExhibit}

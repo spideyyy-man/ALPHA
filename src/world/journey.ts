@@ -5,6 +5,7 @@ export type StationId =
   | 'monolith'
   | 'inside'
   | 'field'
+  | 'worlds'
   | 'exhibition'
   | 'atelier';
 
@@ -12,9 +13,10 @@ export const STATIONS = [
   { id: 'silence', code: '', label: 'Intro', start: 0, end: 0.18, rest: 0.02 },
   { id: 'monolith', code: '', label: 'Flagship', start: 0.18, end: 0.26, rest: 0.22 },
   { id: 'inside', code: '', label: 'Anatomy', start: 0.26, end: 0.46, rest: 0.275 },
-  { id: 'field', code: '', label: 'Soundstage', start: 0.46, end: 0.6, rest: 0.53 },
-  { id: 'exhibition', code: '', label: 'Collection', start: 0.6, end: 0.84, rest: 0.6 },
-  { id: 'atelier', code: '', label: 'Studio', start: 0.84, end: 1.0, rest: 0.94 },
+  { id: 'field', code: '', label: 'Soundstage', start: 0.46, end: 0.53, rest: 0.495 },
+  { id: 'worlds', code: '', label: 'Worlds', start: 0.53, end: 0.77, rest: 0.56 },
+  { id: 'exhibition', code: '', label: 'Collection', start: 0.77, end: 0.9, rest: 0.77 },
+  { id: 'atelier', code: '', label: 'Studio', start: 0.9, end: 1.0, rest: 0.945 },
 ] as const;
 
 export interface CameraPose {
@@ -38,7 +40,7 @@ export function orbitPose(
   const Rc = isMobile ? 14.5 : 12.5;
   const Rp = EXHIBITION_PLINTH_RADIUS;
   const theta0 = Math.PI / 2;
-  const s = ((p - 0.6) / 0.24) * 7;
+  const s = ((p - 0.77) / 0.13) * 7;
   const i = Math.min(6, Math.max(0, Math.floor(s)));
   const e = i + smootherstep(s - i);
   const theta = theta0 + e * ((2 * Math.PI) / 8);
@@ -63,8 +65,8 @@ interface Keyframe {
   fov: number;
 }
 
-const k9 = orbitPose(0.6);
-const k10 = orbitPose(0.84);
+const k9 = orbitPose(0.77);
+const k10 = orbitPose(0.9);
 
 const KEYFRAMES: Keyframe[] = [
   { p: 0.0, pos: [0, 1.9, 41], target: [0, 2.2, 0], fov: 36 },
@@ -76,22 +78,29 @@ const KEYFRAMES: Keyframe[] = [
   { p: 0.34, pos: [9.0, 3.45, 6.2], target: [-1.15, 2.4, 0.1], fov: 44 },
   { p: 0.41, pos: [6.2, 2.8, 2.8], target: [-0.65, 2.25, -0.8], fov: 44 },
   { p: 0.45, pos: [1.6, 2.3, -3.5], target: [0, 2.0, -18], fov: 45 },
-  { p: 0.49, pos: [0, 3.4, -14], target: [0, 0.9, -31], fov: 42 },
-  { p: 0.53, pos: [0, 4.4, -18], target: [0, 0.65, -35], fov: 44 },
+  { p: 0.495, pos: [0, 4.1, -16], target: [0, 0.75, -33], fov: 43 },
+  // Phase 02 World 01: The Explorer (Coastal Trail Overlook)
+  { p: 0.555, pos: [15.4, 2.15, -28.8], target: [18.1, 1.15, -34.0], fov: 38 },
+  // Phase 02 World 02: The Creator (Midnight Listening & Drafting Loft)
+  { p: 0.62, pos: [30.2, 2.0, -39.4], target: [34.1, 1.38, -42.1], fov: 36 },
+  // Phase 02 World 03: The Social One (Twilight Rooftop Terrace)
+  { p: 0.68, pos: [24.2, 2.95, -56.4], target: [30.0, 1.25, -58.0], fov: 42 },
+  // Phase 02 World 04: The Sanctuary Builder (Home Cinema Sanctuary)
+  { p: 0.735, pos: [13.2, 2.05, -68.0], target: [16.4, 1.35, -64.8], fov: 40 },
   {
-    p: 0.6,
+    p: 0.77,
     pos: [k9.pos.x, k9.pos.y, k9.pos.z],
     target: [k9.target.x, k9.target.y, k9.target.z],
     fov: 36,
   },
   {
-    p: 0.84,
+    p: 0.9,
     pos: [k10.pos.x, k10.pos.y, k10.pos.z],
     target: [k10.target.x, k10.target.y, k10.target.z],
     fov: 36,
   },
-  { p: 0.88, pos: [3.2, 2.4, -65], target: [0, 1.6, -72], fov: 36 },
-  { p: 0.95, pos: [-1.8, 2.1, -65.4], target: [1.2, 1.5, -72], fov: 36 },
+  { p: 0.92, pos: [3.2, 2.4, -65], target: [0, 1.6, -72], fov: 36 },
+  { p: 0.96, pos: [-1.8, 2.1, -65.4], target: [1.2, 1.5, -72], fov: 36 },
   { p: 1.0, pos: [0, 46, -12], target: [0, 0, -42], fov: 40 },
 ];
 
@@ -116,7 +125,7 @@ export function getCameraPose(
 ): CameraPose {
   const p = Math.max(0, Math.min(1, rawP));
 
-  if (p >= 0.6 && p <= 0.84) {
+  if (p >= 0.77 && p <= 0.9) {
     const orbit = orbitPose(p, isMobile);
     out.pos.copy(orbit.pos);
     out.target.copy(orbit.target);
@@ -152,7 +161,7 @@ export function getCameraPose(
     if (p >= 0.17 && p < 0.44) {
       out.target.x *= 0.18;
       out.target.y -= 0.55;
-    } else if (p >= 0.86 && p <= 0.97) {
+    } else if (p >= 0.9 && p <= 0.98) {
       out.target.x *= 0.12;
       out.target.y -= 0.45;
     }
@@ -213,9 +222,23 @@ export function local(p: number, id: StationId): number {
 }
 
 export function exhibitIndexAt(p: number): number {
-  const clamped = Math.max(0.6, Math.min(0.84, p));
-  const s = ((clamped - 0.6) / 0.24) * 7;
+  const clamped = Math.max(0.77, Math.min(0.9, p));
+  const s = ((clamped - 0.77) / 0.13) * 7;
   return Math.min(7, Math.max(0, Math.round(s)));
+}
+
+/**
+ * Returns 0..3 for the four Phase 02 human environments inside station 'worlds' (p in 0.53..0.77).
+ */
+export function worldPhaseAt(p: number): number {
+  const clamped = Math.max(0.53, Math.min(0.7699, p));
+  const norm = (clamped - 0.53) / 0.24;
+  return Math.min(3, Math.max(0, Math.floor(norm * 4)));
+}
+
+export function progressForWorldPhase(phaseIdx: number): number {
+  const idx = Math.min(3, Math.max(0, phaseIdx));
+  return 0.56 + idx * 0.06;
 }
 
 /**

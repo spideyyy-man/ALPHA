@@ -46,7 +46,7 @@ export const Atelier: React.FC<AtelierProps> = ({
   }, []);
 
   useFrame(() => {
-    const isVisible = world.progress >= 0.82;
+    const isVisible = world.progress >= 0.87;
     if (groupRef.current) {
       groupRef.current.visible = isVisible;
     }
