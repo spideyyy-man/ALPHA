@@ -9,22 +9,30 @@ import {
   CameraPose,
 } from '../../world/journey';
 
+const _lookMat = new THREE.Matrix4();
+const _targetQuat = new THREE.Quaternion();
+const _rollQuat = new THREE.Quaternion();
+const _zAxis = new THREE.Vector3(0, 0, 1);
+const _up = new THREE.Vector3(0, 1, 0);
+
 export const CameraDirector: React.FC = () => {
   const { camera, scene } = useThree();
   const isFinePointerRef = useRef(true);
 
   const pathPoseRef = useRef<CameraPose>({
-    pos: new THREE.Vector3(0, 1.7, 44),
-    target: new THREE.Vector3(0, 1.9, 20),
-    fov: 38,
+    pos: new THREE.Vector3(0, 1.9, 41),
+    target: new THREE.Vector3(0, 2.2, 0),
+    fov: 36,
+    roll: 0,
   });
   const focusPoseRef = useRef<CameraPose>({
     pos: new THREE.Vector3(),
     target: new THREE.Vector3(),
     fov: 36,
+    roll: 0,
   });
-  const finalPosRef = useRef(new THREE.Vector3(0, 1.7, 44));
-  const finalTargetRef = useRef(new THREE.Vector3(0, 1.9, 20));
+  const finalPosRef = useRef(new THREE.Vector3(0, 1.9, 41));
+  const finalTargetRef = useRef(new THREE.Vector3(0, 2.2, 0));
   const parallaxRef = useRef(new THREE.Vector2(0, 0));
   const initializedRef = useRef(false);
 
@@ -151,7 +159,7 @@ export const CameraDirector: React.FC = () => {
         dt
       );
 
-      // Smoothly damp lookAt target
+      // Smooth quaternion orientation interpolation with subtle banking roll
       const lookX = THREE.MathUtils.damp(
         finalTargetRef.current.x,
         desiredTarget.x,
@@ -171,7 +179,14 @@ export const CameraDirector: React.FC = () => {
         dt
       );
       finalTargetRef.current.set(lookX, lookY, lookZ);
-      cam.lookAt(finalTargetRef.current);
+
+      _lookMat.lookAt(cam.position, finalTargetRef.current, _up);
+      _targetQuat.setFromRotationMatrix(_lookMat);
+      const desiredRoll =
+        world.focus.blend > 0.05 ? 0 : pathPose.roll ?? 0;
+      _rollQuat.setFromAxisAngle(_zAxis, desiredRoll);
+      _targetQuat.multiply(_rollQuat);
+      cam.quaternion.slerp(_targetQuat, 1 - Math.exp(-10 * dt));
 
       const nextFov = THREE.MathUtils.damp(cam.fov, desiredFov, 7, dt);
       if (Math.abs(nextFov - cam.fov) > 0.01) {

@@ -173,6 +173,25 @@ export const WaveField: React.FC<WaveFieldProps> = ({ quality }) => {
         </mesh>
       </group>
 
+      {/* Continuous Basalt Ridge Stones Bridging Stereo Field into Explorer Canyon */}
+      {[
+        { pos: [6.4, 0.12, -31.8] as [number, number, number], size: [1.8, 0.35, 1.4] as [number, number, number], rotY: -0.2 },
+        { pos: [8.8, 0.28, -32.6] as [number, number, number], size: [2.1, 0.65, 1.6] as [number, number, number], rotY: 0.15 },
+        { pos: [11.2, 0.45, -33.2] as [number, number, number], size: [2.3, 0.95, 1.8] as [number, number, number], rotY: -0.32 },
+        { pos: [13.5, 0.6, -33.7] as [number, number, number], size: [1.9, 1.1, 1.7] as [number, number, number], rotY: 0.12 },
+        { pos: [7.6, 0.9, -28.4] as [number, number, number], size: [0.9, 1.9, 0.9] as [number, number, number], rotY: 0.25 },
+        { pos: [10.4, 1.15, -37.2] as [number, number, number], size: [1.2, 2.4, 1.1] as [number, number, number], rotY: -0.4 },
+      ].map((stone, idx) => (
+        <mesh
+          key={`bridge-stone-${idx}`}
+          position={stone.pos}
+          rotation={[0, stone.rotY, 0]}
+        >
+          <boxGeometry args={stone.size} />
+          <meshStandardMaterial color="#121720" metalness={0.35} roughness={0.68} />
+        </mesh>
+      ))}
+
       {/* Soft Organic Horizon Uplighting */}
       <pointLight
         position={[0, 4.8, -31]}

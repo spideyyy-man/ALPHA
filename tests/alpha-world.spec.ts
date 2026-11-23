@@ -325,13 +325,49 @@ test.describe('ALPHA RESONANCE WORLD — 3D Digital Experience & Flagship Store'
       await page.screenshot({
         path: `test-results/visual/${testInfo.project.name}-${st}.png`,
       });
+      if (st === 'silence') {
+        for (const [label, frac] of [
+          ['silence-unfolding', 0.095],
+          ['silence-ripple', 0.145],
+        ] as const) {
+          await page.evaluate((p) => {
+            const j = document.getElementById('journey');
+            if (!j) return;
+            const maxS = Math.max(1, j.offsetHeight - window.innerHeight);
+            const y = j.getBoundingClientRect().top + window.scrollY + maxS * p;
+            window.lenis?.scrollTo(y, { immediate: true });
+            window.scrollTo(0, y);
+          }, frac);
+          await page.waitForTimeout(450);
+          await page.screenshot({
+            path: `test-results/visual/${testInfo.project.name}-${label}.png`,
+          });
+        }
+      }
       if (st === 'worlds') {
-        // Capture Phase 02 World 02 (Creator Studio) smoothly right from Worlds arrival
+        // Capture Phase 02 World 02 (Creator Studio), World 03 360° Social & World 04 Sanctuary
         await page.locator('[data-testid="world-step-creator"]').click();
         await page.waitForTimeout(1400);
         await page.screenshot({
           path: `test-results/visual/${testInfo.project.name}-worlds-creator.png`,
         });
+        for (const [label, frac] of [
+          ['worlds-social', 0.69],
+          ['worlds-sanctuary', 0.745],
+        ] as const) {
+          await page.evaluate((p) => {
+            const j = document.getElementById('journey');
+            if (!j) return;
+            const maxS = Math.max(1, j.offsetHeight - window.innerHeight);
+            const y = j.getBoundingClientRect().top + window.scrollY + maxS * p;
+            window.lenis?.scrollTo(y, { immediate: true });
+            window.scrollTo(0, y);
+          }, frac);
+          await page.waitForTimeout(550);
+          await page.screenshot({
+            path: `test-results/visual/${testInfo.project.name}-${label}.png`,
+          });
+        }
       }
     }
 

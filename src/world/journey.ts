@@ -23,6 +23,7 @@ export interface CameraPose {
   pos: THREE.Vector3;
   target: THREE.Vector3;
   fov: number;
+  roll?: number;
 }
 
 export const EXHIBITION_CENTER = new THREE.Vector3(0, 0, -52);
@@ -63,45 +64,60 @@ interface Keyframe {
   pos: [number, number, number];
   target: [number, number, number];
   fov: number;
+  roll?: number;
 }
 
 const k9 = orbitPose(0.77);
 const k10 = orbitPose(0.9);
 
 const KEYFRAMES: Keyframe[] = [
-  { p: 0.0, pos: [0, 1.9, 41], target: [0, 2.2, 0], fov: 36 },
-  { p: 0.07, pos: [0, 1.95, 31], target: [0, 2.1, 0], fov: 37 },
-  { p: 0.13, pos: [0, 2.05, 20.5], target: [0, 2.25, 0], fov: 38 },
-  { p: 0.18, pos: [3.2, 2.25, 11.2], target: [0, 2.3, 0], fov: 36 },
-  { p: 0.22, pos: [6.4, 2.95, 7.2], target: [-1.5, 2.2, 0], fov: 36 },
-  { p: 0.26, pos: [7.2, 3.2, 8.6], target: [-1.25, 2.35, 0.15], fov: 42 },
-  { p: 0.34, pos: [9.0, 3.45, 6.2], target: [-1.15, 2.4, 0.1], fov: 44 },
-  { p: 0.41, pos: [6.2, 2.8, 2.8], target: [-0.65, 2.25, -0.8], fov: 44 },
-  { p: 0.45, pos: [1.6, 2.3, -3.5], target: [0, 2.0, -18], fov: 45 },
-  { p: 0.495, pos: [0, 4.1, -16], target: [0, 0.75, -33], fov: 43 },
-  // Phase 02 World 01: The Explorer (Coastal Trail Overlook)
-  { p: 0.555, pos: [14.8, 2.35, -27.8], target: [18.0, 0.95, -34.0], fov: 38 },
-  // Phase 02 World 02: The Creator (Midnight Listening & Drafting Loft)
-  { p: 0.62, pos: [28.3, 2.25, -39.2], target: [34.0, 1.25, -42.0], fov: 40 },
-  // Phase 02 World 03: The Social One (Twilight Rooftop Terrace)
-  { p: 0.68, pos: [23.8, 3.05, -56.4], target: [30.0, 1.25, -58.0], fov: 42 },
-  // Phase 02 World 04: The Sanctuary Builder (Home Cinema Sanctuary)
-  { p: 0.735, pos: [12.4, 2.15, -69.2], target: [16.0, 1.25, -64.0], fov: 40 },
+  // Phase 01 A: Perception (parallax weave past foreground slate fin into mirror arch)
+  { p: 0.0, pos: [0, 1.9, 41], target: [0, 2.2, 0], fov: 36, roll: 0 },
+  { p: 0.045, pos: [-0.95, 1.82, 33.5], target: [0.35, 2.05, 12], fov: 38, roll: -0.02 },
+  // Phase 01 B: Unfolding (kinetic roof louvers & hinged vaults reveal courtyard)
+  { p: 0.095, pos: [0.6, 2.15, 25.0], target: [0, 2.25, 0], fov: 40, roll: 0.025 },
+  // Phase 01 C: Ripple Effect (domino louver wave & bay light cascade into Monolith Hall)
+  { p: 0.145, pos: [0, 2.12, 16.5], target: [0, 2.28, 0], fov: 39, roll: 0 },
+  { p: 0.185, pos: [3.2, 2.28, 11.2], target: [0, 2.3, 0], fov: 36, roll: 0 },
+  // Monolith Flagship Reveal
+  { p: 0.22, pos: [6.4, 2.95, 7.2], target: [-1.5, 2.2, 0], fov: 36, roll: 0 },
+  // Five-Part Breakdown Orbital Arc
+  { p: 0.26, pos: [7.2, 3.2, 8.6], target: [-1.25, 2.35, 0.15], fov: 42, roll: 0 },
+  { p: 0.34, pos: [9.0, 3.45, 6.2], target: [-1.15, 2.4, 0.1], fov: 44, roll: -0.02 },
+  { p: 0.41, pos: [6.2, 2.8, 2.8], target: [-0.65, 2.25, -0.8], fov: 44, roll: 0.02 },
+  // Going Inside Core Dive -> Stereo Field Low Skim & Pullback
+  { p: 0.45, pos: [1.1, 2.15, -4.5], target: [0, 2.05, -20], fov: 47, roll: 0.03 },
+  { p: 0.495, pos: [-0.6, 2.7, -18.5], target: [0.8, 0.85, -33], fov: 44, roll: -0.025 },
+  { p: 0.525, pos: [6.2, 3.6, -24.5], target: [16.5, 1.15, -33], fov: 41, roll: 0.02 },
+  // Phase 02 World 01: The Explorer (1st-person rock/eave weave -> 2nd-person camp bench)
+  { p: 0.545, pos: [12.4, 1.95, -29.2], target: [18.0, 1.1, -34.0], fov: 39, roll: -0.025 },
+  { p: 0.565, pos: [15.2, 1.85, -28.8], target: [18.1, 1.05, -34.0], fov: 37, roll: 0 },
+  // Phase 02 World 02: The Creator (doorway parallax -> intimate desk/turntable encounter)
+  { p: 0.605, pos: [26.6, 2.1, -36.8], target: [34.0, 1.3, -42.0], fov: 38, roll: 0.02 },
+  { p: 0.63, pos: [29.4, 1.95, -39.2], target: [34.1, 1.25, -42.0], fov: 38, roll: -0.015 },
+  // Phase 02 World 03: The Social One (pergola ascent -> 360° orbit behind fire-bowl toward skyline)
+  { p: 0.665, pos: [23.6, 2.35, -54.0], target: [30.0, 1.25, -58.0], fov: 42, roll: 0.025 },
+  { p: 0.69, pos: [24.2, 3.15, -60.8], target: [30.1, 1.35, -57.6], fov: 42, roll: -0.02 },
+  // Phase 02 World 04: The Sanctuary Builder (entry lamp weave -> cinema room reveal -> Sound Plaza)
+  { p: 0.72, pos: [19.8, 2.05, -69.0], target: [16.0, 1.3, -64.0], fov: 40, roll: 0.02 },
+  { p: 0.745, pos: [12.4, 2.15, -69.2], target: [16.0, 1.25, -64.0], fov: 40, roll: 0 },
   {
     p: 0.77,
     pos: [k9.pos.x, k9.pos.y, k9.pos.z],
     target: [k9.target.x, k9.target.y, k9.target.z],
     fov: 36,
+    roll: 0,
   },
   {
     p: 0.9,
     pos: [k10.pos.x, k10.pos.y, k10.pos.z],
     target: [k10.target.x, k10.target.y, k10.target.z],
     fov: 36,
+    roll: 0,
   },
-  { p: 0.92, pos: [3.2, 2.4, -65], target: [0, 1.6, -72], fov: 36 },
-  { p: 0.96, pos: [-1.8, 2.1, -65.4], target: [1.2, 1.5, -72], fov: 36 },
-  { p: 1.0, pos: [0, 46, -12], target: [0, 0, -42], fov: 40 },
+  { p: 0.92, pos: [3.2, 2.4, -65], target: [0, 1.6, -72], fov: 36, roll: 0 },
+  { p: 0.96, pos: [-1.8, 2.1, -65.4], target: [1.2, 1.5, -72], fov: 36, roll: 0 },
+  { p: 1.0, pos: [0, 46, -12], target: [0, 0, -42], fov: 40, roll: 0 },
 ];
 
 const posCurve = new THREE.CatmullRomCurve3(
@@ -130,6 +146,7 @@ export function getCameraPose(
     out.pos.copy(orbit.pos);
     out.target.copy(orbit.target);
     out.fov = orbit.fov;
+    out.roll = 0;
     return out;
   }
 
@@ -155,6 +172,7 @@ export function getCameraPose(
   posCurve.getPoint(u, out.pos);
   targetCurve.getPoint(u, out.target);
   out.fov = THREE.MathUtils.lerp(k0.fov, k1.fov, alpha);
+  out.roll = isMobile ? 0 : THREE.MathUtils.lerp(k0.roll ?? 0, k1.roll ?? 0, alpha);
 
   if (isMobile) {
     // Center product compositionally in upper portrait half above bottom mobile cards
