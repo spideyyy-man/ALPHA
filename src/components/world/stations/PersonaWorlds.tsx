@@ -1,8 +1,10 @@
-import React, { useMemo, useRef, useEffect } from 'react';
+import React, { useMemo, useRef, useEffect, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { world } from '../../../world/state';
 import { PALETTE } from '../../../world/palette';
+import { acousticEngine } from '../../../utils/audioEngine';
+import { setWorldCursor } from '../../ui/Cursor';
 import { SpeakerLite } from '../SpeakerLite';
 import { BlobShadow } from '../BlobShadow';
 import { getRoundedBoxGeometry } from '../../3d/speakerGeometries';
@@ -190,6 +192,11 @@ const CraftedLoungeChair: React.FC<{
  * recessed stone fire-bowl, and real ALPHA audio hardware.
  */
 export const PersonaWorlds: React.FC = () => {
+  const [lanternBright, setLanternBright] = useState(true);
+  const [turntableActive, setTurntableActive] = useState(true);
+  const [fireStoked, setFireStoked] = useState(false);
+  const [cinemaDim, setCinemaDim] = useState(true);
+
   const explorerGroupRef = useRef<THREE.Group>(null);
   const creatorGroupRef = useRef<THREE.Group>(null);
   const socialGroupRef = useRef<THREE.Group>(null);
@@ -292,15 +299,15 @@ export const PersonaWorlds: React.FC = () => {
   useEffect(() => {
     if (canyonRocksRef.current) {
       const rocks = [
-        [-4.5, 0.35, -2.8, 2.1, 0.85, 1.8, 0.2],
-        [-2.3, 0.72, -4.6, 2.7, 1.45, 2.1, -0.3],
-        [1.1, 0.85, -5.2, 3.1, 1.75, 2.3, 0.4],
-        [4.2, 0.55, -3.7, 2.3, 1.15, 2.0, -0.25],
-        [-5.6, 0.25, 0.8, 1.65, 0.65, 1.35, 0.5],
-        [5.3, 0.28, 0.9, 1.75, 0.72, 1.45, -0.45],
-        [-3.7, 1.25, -7.8, 4.1, 2.5, 2.9, 0.15],
-        [3.4, 1.4, -8.4, 4.4, 2.9, 3.1, -0.2],
-        [6.1, 0.95, -5.8, 2.6, 2.2, 2.2, 0.3],
+        [-5.6, 0.35, -2.8, 2.0, 0.85, 1.8, 0.2],
+        [-2.3, 0.78, -5.4, 2.7, 1.45, 2.1, -0.3],
+        [1.2, 0.88, -5.8, 3.1, 1.75, 2.3, 0.4],
+        [5.2, 0.55, -4.1, 2.3, 1.15, 2.0, -0.25],
+        [-6.4, 0.25, 0.9, 1.8, 0.72, 1.5, 0.5],
+        [6.1, 0.28, 1.1, 1.9, 0.78, 1.6, -0.45],
+        [-4.1, 1.25, -8.2, 4.1, 2.5, 2.9, 0.15],
+        [3.6, 1.4, -8.6, 4.4, 2.9, 3.1, -0.2],
+        [7.4, 1.0, -6.2, 2.9, 2.2, 2.4, 0.3],
       ];
       rocks.forEach(([x, y, z, sx, sy, sz, ry], idx) => {
         dummy.position.set(x, y, z);
@@ -402,12 +409,13 @@ export const PersonaWorlds: React.FC = () => {
     if (socialGroupRef.current) socialGroupRef.current.visible = showSocial;
     if (sanctuaryGroupRef.current) sanctuaryGroupRef.current.visible = showSanctuary;
 
-    if (showCreator && turntablePlatterRef.current && !world.reduced) {
+    if (showCreator && turntablePlatterRef.current && turntableActive && !world.reduced) {
       turntablePlatterRef.current.rotation.y = t * 1.1;
     }
 
     if (showSocial && fireGlowRef.current && !world.reduced) {
-      fireGlowRef.current.intensity = 13 + Math.sin(t * 3.1) * 1.8 + Math.cos(t * 5.2) * 0.9;
+      const baseFire = fireStoked ? 22 : 13;
+      fireGlowRef.current.intensity = baseFire + Math.sin(t * 3.1) * 1.9 + Math.cos(t * 5.2) * 0.9;
     }
 
     if (showSanctuary && !world.reduced) {
@@ -422,20 +430,20 @@ export const PersonaWorlds: React.FC = () => {
       {/* Center: [18, 0, -34]                                                */}
       {/* =================================================================== */}
       <group ref={explorerGroupRef} position={[18, 0, -34]} rotation={[0, -0.35, 0]}>
-        {/* Wet Coastal Slate Overlook Shelf + Layered Sedimentary Tiers */}
-        <mesh position={[0, 0.14, 0]} receiveShadow>
-          <cylinderGeometry args={[6.4, 7.1, 0.28, 36]} />
+        {/* Wide Wet Coastal Slate Overlook Headland Shelf + Sedimentary Tiers */}
+        <mesh position={[0, 0.12, 0]} receiveShadow>
+          <cylinderGeometry args={[9.4, 10.6, 0.24, 36]} />
           <meshStandardMaterial
             color="#151b24"
             map={stoneMaps.map}
             roughnessMap={stoneMaps.roughnessMap}
             normalMap={stoneMaps.normalMap}
-            roughness={0.34}
-            metalness={0.28}
+            roughness={0.36}
+            metalness={0.26}
           />
         </mesh>
-        <mesh position={[-1.4, 0.36, -1.8]}>
-          <cylinderGeometry args={[2.6, 3.1, 0.24, 20]} />
+        <mesh position={[-1.4, 0.34, -1.8]}>
+          <cylinderGeometry args={[2.6, 3.1, 0.22, 20]} />
           <meshStandardMaterial
             color="#1b232f"
             map={stoneMaps.map}
@@ -458,13 +466,17 @@ export const PersonaWorlds: React.FC = () => {
           />
         </instancedMesh>
 
-        {/* Open-Sided Chamfered Timber Trail Shelter Canopy */}
-        <group position={[0, 0.28, -1.6]}>
+        {/* Open-Sided Chamfered Timber Trail Shelter Canopy on Cast-Stone Post Piers */}
+        <group position={[0, 0.24, -1.6]}>
           {[-2.4, 2.4].map((px, i) => (
             <group key={`exp-post-${i}`} position={[px, 0, -1.2]}>
               <BlobShadow position={[0, 0.015, 0]} size={0.55} opacity={0.45} />
-              <mesh position={[0, 1.45, 0]}>
-                <boxGeometry args={[0.16, 2.9, 0.16]} />
+              <mesh position={[0, 0.08, 0]}>
+                <boxGeometry args={[0.34, 0.16, 0.34]} />
+                <meshStandardMaterial color="#252c36" map={stoneMaps.map} roughness={0.72} />
+              </mesh>
+              <mesh position={[0, 1.5, 0]}>
+                <boxGeometry args={[0.16, 2.84, 0.16]} />
                 <meshStandardMaterial
                   color="#3a2c20"
                   map={woodMaps.map}
@@ -538,8 +550,20 @@ export const PersonaWorlds: React.FC = () => {
             <meshStandardMaterial color="#404650" map={stoneMaps.map} roughness={0.72} />
           </mesh>
 
-          {/* Hurricane Camp Lantern */}
-          <group position={[-1.25, 0.81, -0.34]}>
+          {/* Interactive Hurricane Camp Lantern */}
+          <group
+            position={[-1.25, 0.81, -0.34]}
+            onClick={(e) => {
+              e.stopPropagation();
+              setLanternBright((prev) => !prev);
+              acousticEngine.playClick(540);
+            }}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setWorldCursor('LANTERN');
+            }}
+            onPointerOut={() => setWorldCursor(null)}
+          >
             <mesh position={[0, 0.05, 0]}>
               <cylinderGeometry args={[0.11, 0.13, 0.1, 16]} />
               <meshStandardMaterial color="#2b2621" metalness={0.82} roughness={0.32} />
@@ -549,7 +573,7 @@ export const PersonaWorlds: React.FC = () => {
               <meshStandardMaterial
                 color={PALETTE.sodium}
                 emissive={PALETTE.sodium}
-                emissiveIntensity={2.1}
+                emissiveIntensity={lanternBright ? 2.1 : 0.75}
                 toneMapped={false}
               />
             </mesh>
@@ -557,7 +581,12 @@ export const PersonaWorlds: React.FC = () => {
               <cylinderGeometry args={[0.06, 0.11, 0.06, 16]} />
               <meshStandardMaterial color="#2b2621" metalness={0.82} roughness={0.32} />
             </mesh>
-            <pointLight position={[0, 0.45, 0]} color={PALETTE.sodium} intensity={15} distance={10} />
+            <pointLight
+              position={[0, 0.45, 0]}
+              color={PALETTE.sodium}
+              intensity={lanternBright ? 16 : 6}
+              distance={11}
+            />
           </group>
 
           {/* Brushed Steel Thermos & Enamel Camp Mug */}
@@ -619,6 +648,25 @@ export const PersonaWorlds: React.FC = () => {
       {/* Center: [34, 0, -42]                                                */}
       {/* =================================================================== */}
       <group ref={creatorGroupRef} position={[34, 0, -42]} rotation={[0, -1.1, 0]}>
+        {/* Extended Exterior Midnight Balcony Terrace overlooking Loft Window (eliminates left-margin black void on 1440x900) */}
+        <group position={[-7.8, 0, -0.2]}>
+          <mesh position={[0, 0.02, 0]} receiveShadow>
+            <boxGeometry args={[6.8, 0.12, 9.2]} />
+            <meshStandardMaterial color="#12161e" map={stoneMaps.map} roughness={0.62} />
+          </mesh>
+          <mesh position={[-3.3, 0.52, 0]}>
+            <boxGeometry args={[0.24, 0.92, 9.2]} />
+            <meshStandardMaterial color="#171c26" map={stoneMaps.map} roughness={0.68} />
+          </mesh>
+          {[-3.0, 0, 3.0].map((cz, ci) => (
+            <mesh key={`ext-col-${ci}`} position={[-3.25, 2.25, cz]}>
+              <boxGeometry args={[0.36, 4.3, 0.36]} />
+              <meshStandardMaterial color="#181e29" roughness={0.58} />
+            </mesh>
+          ))}
+          <pointLight position={[-1.0, 2.6, 0]} color="#4a6ba3" intensity={10} distance={12} />
+        </group>
+
         {/* Wide-Plank Walnut Studio Floor + Chamfered Woven Charcoal Rug */}
         <mesh position={[0, 0.08, 0]} receiveShadow>
           <boxGeometry args={[9.0, 0.16, 7.2]} />
@@ -762,8 +810,20 @@ export const PersonaWorlds: React.FC = () => {
             />
           </mesh>
 
-          {/* Active Walnut-Plinth Turntable with Spinning Vinyl Record */}
-          <group position={[0, 1.03, 0.06]}>
+          {/* Interactive Walnut-Plinth Turntable with Cue Toggle */}
+          <group
+            position={[0, 1.03, 0.06]}
+            onClick={(e) => {
+              e.stopPropagation();
+              setTurntableActive((prev) => !prev);
+              acousticEngine.playClick(turntableActive ? 420 : 660);
+            }}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setWorldCursor(turntableActive ? 'PAUSE LP' : 'SPIN LP');
+            }}
+            onPointerOut={() => setWorldCursor(null)}
+          >
             <BlobShadow position={[0, -0.04, 0]} size={1.2} opacity={0.38} />
             <mesh>
               <boxGeometry args={[1.05, 0.09, 0.82]} />
@@ -866,6 +926,13 @@ export const PersonaWorlds: React.FC = () => {
       {/* Center: [30, 0, -58]                                                */}
       {/* =================================================================== */}
       <group ref={socialGroupRef} position={[30, 0, -58]} rotation={[0, -2.0, 0]}>
+        {/* Lower Urban Rooftop Deck Apron framing terrace smoothly into city twilight */}
+        <mesh position={[0, -0.26, -1.2]}>
+          <boxGeometry args={[20.0, 0.24, 17.5]} />
+          <meshStandardMaterial color="#0e121a" map={stoneMaps.map} roughness={0.78} />
+        </mesh>
+        <pointLight position={[0, 3.2, -10.5]} color="#3a5282" intensity={16} distance={24} />
+
         {/* Stone Tile Rooftop Terrace Slab + Dark Architectural Parapet Skirt */}
         <mesh position={[0, 0.08, 0]} receiveShadow>
           <boxGeometry args={[10.8, 0.16, 9.2]} />
@@ -944,8 +1011,20 @@ export const PersonaWorlds: React.FC = () => {
           </mesh>
         </group>
 
-        {/* Sculpted Recessed Basalt Fire-Bowl with Inner Charcoal Bed & Warm Embers */}
-        <group position={[-0.9, 0.16, 0.45]}>
+        {/* Interactive Recessed Basalt Fire-Bowl (click to stoke ember blaze) */}
+        <group
+          position={[-0.9, 0.16, 0.45]}
+          onClick={(e) => {
+            e.stopPropagation();
+            setFireStoked((prev) => !prev);
+            acousticEngine.playClick(fireStoked ? 240 : 380);
+          }}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            setWorldCursor(fireStoked ? 'DAMPEN FIRE' : 'STOKE FIRE');
+          }}
+          onPointerOut={() => setWorldCursor(null)}
+        >
           <BlobShadow position={[0, 0.015, 0]} size={2.5} opacity={0.55} />
           <mesh geometry={fireBowlGeo}>
             <meshStandardMaterial
@@ -968,11 +1047,11 @@ export const PersonaWorlds: React.FC = () => {
             <meshStandardMaterial
               color="#ffffff"
               emissive="#ff5a14"
-              emissiveIntensity={1.4}
+              emissiveIntensity={fireStoked ? 2.4 : 1.3}
               roughness={0.6}
             />
           </instancedMesh>
-          <pointLight ref={fireGlowRef} position={[0, 0.6, 0]} color="#ff8236" intensity={13} distance={13} />
+          <pointLight ref={fireGlowRef} position={[0, 0.6, 0]} color="#ff8236" intensity={fireStoked ? 22 : 13} distance={14} />
         </group>
 
         {/* Primary Crafted Outdoor Lounge Sofa facing Fire-Bowl */}
@@ -1061,6 +1140,19 @@ export const PersonaWorlds: React.FC = () => {
       {/* Center: [16, 0, -64]                                                */}
       {/* =================================================================== */}
       <group ref={sanctuaryGroupRef} position={[16, 0, -64]} rotation={[0, -2.55, 0]}>
+        {/* Extended Adjacent Sanctuary Gallery Wing so wide desktop views stay framed in architecture */}
+        <group position={[-7.2, 0, 0.2]}>
+          <mesh position={[0, 0.04, 0]} receiveShadow>
+            <boxGeometry args={[5.8, 0.12, 9.6]} />
+            <meshStandardMaterial color="#141318" map={woodMaps.map} roughness={0.68} />
+          </mesh>
+          <mesh position={[-2.6, 2.35, -1.8]}>
+            <boxGeometry args={[0.3, 4.4, 7.2]} />
+            <meshStandardMaterial color="#141118" map={woodMaps.map} roughness={0.78} />
+          </mesh>
+          <pointLight position={[-0.6, 2.8, 0]} color="#536894" intensity={9} distance={11} />
+        </group>
+
         {/* Timber Floor Base + Chamfered Boucle Area Rug */}
         <mesh position={[0, 0.08, 0]} receiveShadow>
           <boxGeometry args={[9.8, 0.16, 8.2]} />
@@ -1122,8 +1214,20 @@ export const PersonaWorlds: React.FC = () => {
           ))}
         </group>
 
-        {/* Sculptural Brass Reading Floor Lamp beside Sofa */}
-        <group position={[3.35, 0.16, 1.85]}>
+        {/* Interactive Sculptural Brass Reading Floor Lamp (toggles Cinema Dim vs Lounge Reading Glow) */}
+        <group
+          position={[3.35, 0.16, 1.85]}
+          onClick={(e) => {
+            e.stopPropagation();
+            setCinemaDim((prev) => !prev);
+            acousticEngine.playClick(cinemaDim ? 620 : 390);
+          }}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            setWorldCursor(cinemaDim ? 'LOUNGE LIGHT' : 'CINEMA DIM');
+          }}
+          onPointerOut={() => setWorldCursor(null)}
+        >
           <BlobShadow position={[0, 0.015, 0]} size={0.85} opacity={0.48} />
           <mesh position={[0, 0.03, 0]}>
             <cylinderGeometry args={[0.24, 0.26, 0.06, 20]} />
@@ -1135,7 +1239,12 @@ export const PersonaWorlds: React.FC = () => {
           </mesh>
           <mesh position={[-0.22, 1.98, 0]} rotation={[0, 0, 0.25]}>
             <coneGeometry args={[0.2, 0.22, 18]} />
-            <meshStandardMaterial color="#e6d9c5" emissive={PALETTE.sodium} emissiveIntensity={0.8} roughness={0.45} />
+            <meshStandardMaterial
+              color="#e6d9c5"
+              emissive={PALETTE.sodium}
+              emissiveIntensity={cinemaDim ? 0.75 : 1.8}
+              roughness={0.45}
+            />
           </mesh>
         </group>
 
@@ -1235,8 +1344,8 @@ export const PersonaWorlds: React.FC = () => {
           />
         </group>
 
-        <pointLight position={[0, 3.8, -0.5]} color="#9ab8e8" intensity={13} distance={16} />
-        <pointLight position={[2.8, 2.3, 1.8]} color={PALETTE.sodium} intensity={12} distance={15} />
+        <pointLight position={[0, 3.8, -0.5]} color="#9ab8e8" intensity={cinemaDim ? 14 : 8} distance={16} />
+        <pointLight position={[2.8, 2.3, 1.8]} color={PALETTE.sodium} intensity={cinemaDim ? 11 : 22} distance={16} />
       </group>
     </group>
   );

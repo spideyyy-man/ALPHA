@@ -11,7 +11,7 @@ export const FieldOverlay: React.FC<FieldOverlayProps> = ({
 }) => {
   const wrapperClass =
     mode === 'immersive'
-      ? 'fixed inset-0 flex flex-col justify-end md:justify-start px-5 sm:px-10 lg:px-14 pb-8 md:pt-28 pointer-events-none opacity-0 invisible'
+      ? 'fixed inset-0 flex flex-col justify-end px-5 sm:px-10 lg:px-14 pb-8 md:pb-10 pointer-events-none opacity-0 invisible'
       : 'relative min-h-[60vh] flex flex-col justify-center px-5 sm:px-10 lg:px-14 py-20 border-t border-[#f1ece2]/10';
 
   return (

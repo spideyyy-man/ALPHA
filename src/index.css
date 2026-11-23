@@ -126,6 +126,11 @@
   display: none;
 }
 
+[data-overlay][style*="visibility: hidden"],
+[data-overlay][style*="visibility: hidden"] * {
+  pointer-events: none !important;
+}
+
 .studio-card {
   background: linear-gradient(165deg, rgba(22, 27, 38, 0.9) 0%, rgba(11, 14, 19, 0.95) 100%);
   border: 1px solid rgba(241, 236, 226, 0.1);

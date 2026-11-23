@@ -133,8 +133,11 @@ export const CameraDirector: React.FC = () => {
       dt
     );
 
-    if (!initializedRef.current) {
+    const largeJump = initializedRef.current && cam.position.distanceTo(desiredPos) > 24;
+
+    if (!initializedRef.current || largeJump) {
       cam.position.copy(desiredPos);
+      finalTargetRef.current.copy(desiredTarget);
       cam.lookAt(desiredTarget);
       cam.fov = desiredFov;
       cam.updateProjectionMatrix();

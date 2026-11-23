@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { world } from '../../../world/state';
 import { PALETTE } from '../../../world/palette';
 import { QualityTier } from '../../../world/quality';
+import { acousticEngine } from '../../../utils/audioEngine';
+import { setWorldCursor } from '../../ui/Cursor';
 
 interface SilenceTunnelProps {
   quality: QualityTier;
@@ -47,6 +49,7 @@ export const SilenceTunnel: React.FC<SilenceTunnelProps> = ({ quality }) => {
   const thresholdStepsRef = useRef<(THREE.Mesh | null)[]>([]);
 
   const clickPulseRef = useRef({ active: false, time: 0, origin: new THREE.Vector2(0, 26) });
+  const archFlareRef = useRef(0);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const dominoColor = useMemo(() => new THREE.Color(), []);
 
@@ -196,6 +199,9 @@ export const SilenceTunnel: React.FC<SilenceTunnelProps> = ({ quality }) => {
         floorMaterial.uniforms.uInteractionPulse.value = -10;
       }
     }
+    if (archFlareRef.current > 0.001) {
+      archFlareRef.current = THREE.MathUtils.damp(archFlareRef.current, 0, 2.2, dt);
+    }
 
     // A. Perception: subsurface reflection markers & oblique forced-perspective colonnade blades
     for (let i = 0; i < pierPositions.length; i++) {
@@ -285,36 +291,53 @@ export const SilenceTunnel: React.FC<SilenceTunnelProps> = ({ quality }) => {
       }
     }
 
-    // Lighting cascades
+    // Lighting cascades (enhanced softly on visitor arch resonance click)
+    const flare = archFlareRef.current;
     if (portalGlowRef.current) {
-      portalGlowRef.current.intensity = THREE.MathUtils.damp(portalGlowRef.current.intensity, 10 + unfolding * 16 + ripple * 16, 5, dt);
+      portalGlowRef.current.intensity = THREE.MathUtils.damp(
+        portalGlowRef.current.intensity,
+        10 + unfolding * 16 + ripple * 16 + flare * 20,
+        5,
+        dt
+      );
     }
     if (alcoveLightRef.current) {
-      alcoveLightRef.current.intensity = THREE.MathUtils.damp(alcoveLightRef.current.intensity, unfolding * 22 + ripple * 10, 5, dt);
+      alcoveLightRef.current.intensity = THREE.MathUtils.damp(
+        alcoveLightRef.current.intensity,
+        unfolding * 24 + ripple * 10 + flare * 16,
+        5,
+        dt
+      );
     }
     const b1 = smoothstep(0.05, 0.35, ripple);
     const b2 = smoothstep(0.32, 0.65, ripple);
     const b3 = smoothstep(0.60, 0.95, ripple);
-    if (bayLight1Ref.current) bayLight1Ref.current.intensity = THREE.MathUtils.damp(bayLight1Ref.current.intensity, b1 * 26, 6, dt);
-    if (bayLight2Ref.current) bayLight2Ref.current.intensity = THREE.MathUtils.damp(bayLight2Ref.current.intensity, b2 * 28, 6, dt);
-    if (bayLight3Ref.current) bayLight3Ref.current.intensity = THREE.MathUtils.damp(bayLight3Ref.current.intensity, b3 * 30, 6, dt);
+    if (bayLight1Ref.current) bayLight1Ref.current.intensity = THREE.MathUtils.damp(bayLight1Ref.current.intensity, b1 * 26 + flare * 12, 6, dt);
+    if (bayLight2Ref.current) bayLight2Ref.current.intensity = THREE.MathUtils.damp(bayLight2Ref.current.intensity, b2 * 28 + flare * 10, 6, dt);
+    if (bayLight3Ref.current) bayLight3Ref.current.intensity = THREE.MathUtils.damp(bayLight3Ref.current.intensity, b3 * 30 + flare * 8, 6, dt);
 
     if (archRimRef.current) {
       const mat = archRimRef.current.material as THREE.MeshStandardMaterial;
       if (mat) {
-        mat.emissiveIntensity = 0.35 + unfolding * 0.45 + ripple * 0.65;
+        mat.emissiveIntensity = 0.05 + unfolding * 0.45 + ripple * 0.65 + flare * 1.1;
       }
     }
   });
 
-  const handleFloorClick = (e: ThreeEvent<MouseEvent>) => {
-    e.stopPropagation();
+  const triggerArchResonance = (originX: number, originZ: number) => {
     clickPulseRef.current = {
       active: true,
       time: 0,
-      origin: new THREE.Vector2(e.point.x, e.point.z),
+      origin: new THREE.Vector2(originX, originZ),
     };
-    floorMaterial.uniforms.uOrigin.value.set(e.point.x, e.point.z);
+    floorMaterial.uniforms.uOrigin.value.set(originX, originZ);
+    archFlareRef.current = 1;
+    acousticEngine.playClick(330);
+  };
+
+  const handleFloorClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    triggerArchResonance(e.point.x, e.point.z);
   };
 
   return (
@@ -408,9 +431,22 @@ export const SilenceTunnel: React.FC<SilenceTunnelProps> = ({ quality }) => {
         <meshStandardMaterial color="#ffffff" metalness={0.7} roughness={0.28} />
       </instancedMesh>
 
-      {/* Monumental Parabolic Acoustic Monolith Arch */}
+      {/* Monumental Parabolic Acoustic Monolith Arch (clickable resonance discovery) */}
       <group position={[0, 2.35, 21]}>
-        <mesh geometry={archGeometry} castShadow receiveShadow>
+        <mesh
+          geometry={archGeometry}
+          castShadow
+          receiveShadow
+          onClick={(e) => {
+            e.stopPropagation();
+            triggerArchResonance(0, 21);
+          }}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            setWorldCursor('RESONATE');
+          }}
+          onPointerOut={() => setWorldCursor(null)}
+        >
           <meshPhysicalMaterial
             color="#12161e"
             metalness={0.62}
@@ -431,6 +467,22 @@ export const SilenceTunnel: React.FC<SilenceTunnelProps> = ({ quality }) => {
           />
         </mesh>
       </group>
+
+      {/* Revealed Hidden Side Gallery Niches behind Unfolding Wings */}
+      {[-6.8, 6.8].map((nx, sideIdx) => (
+        <group key={`niche-${sideIdx}`} position={[nx, 2.4, 15.5]}>
+          <mesh>
+            <boxGeometry args={[0.25, 5.2, 8.6]} />
+            <meshStandardMaterial color="#141822" metalness={0.4} roughness={0.62} />
+          </mesh>
+          {[-2.8, -1.4, 0, 1.4, 2.8].map((nz, pi) => (
+            <mesh key={pi} position={[sideIdx === 0 ? 0.18 : -0.18, 0, nz]}>
+              <boxGeometry args={[0.14, 4.4, 0.22]} />
+              <meshStandardMaterial color="#2a221c" roughness={0.65} />
+            </mesh>
+          ))}
+        </group>
+      ))}
 
       {/* Articulated Basalt Acoustic Sanctuary Wings (B. Unfolding) */}
       <mesh ref={leftWingRef} position={[-6.35, 4.5, 20.6]}>

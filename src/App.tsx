@@ -286,9 +286,9 @@ export default function App() {
       const splits: SplitText[] = [];
 
       const WINDOWS: Record<StationId, { fadeIn: number; fadeOut: number }> = {
-        silence: { fadeIn: 0, fadeOut: 0.115 },
+        silence: { fadeIn: 0, fadeOut: 0.085 },
         monolith: { fadeIn: 0.175, fadeOut: 0.244 },
-        inside: { fadeIn: 0.258, fadeOut: 0.402 },
+        inside: { fadeIn: 0.258, fadeOut: 0.398 },
         field: { fadeIn: 0.462, fadeOut: 0.518 },
         worlds: { fadeIn: 0.534, fadeOut: 0.742 },
         exhibition: { fadeIn: 0.756, fadeOut: 0.892 },
@@ -367,6 +367,43 @@ export default function App() {
   useEffect(() => {
     ScrollTrigger.refresh();
   }, [mode]);
+
+  const pendingModeStationRef = useRef<StationId | null>(null);
+
+  const handleToggleFallback = useCallback(() => {
+    pendingModeStationRef.current = stationRef.current;
+    setIsFallback2D((prev) => !prev);
+  }, []);
+
+  useEffect(() => {
+    const stId = pendingModeStationRef.current;
+    if (!stId) return;
+    pendingModeStationRef.current = null;
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        if (isFallback2D) {
+          const anchor = document.querySelector(`[data-overlay="${stId}"]`);
+          anchor?.scrollIntoView({ behavior: 'instant' });
+        } else {
+          ScrollTrigger.refresh();
+          const st = STATIONS.find((s) => s.id === stId);
+          const rest = st?.rest ?? 0;
+          const targetY = scrollYFor(rest);
+          window.lenis?.scrollTo(targetY, { immediate: true });
+          window.scrollTo(0, targetY);
+          syncStateFromProgress(rest);
+          tlRef.current?.progress(rest);
+          ScrollTrigger.update();
+        }
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [isFallback2D, syncStateFromProgress]);
 
   const handleChangeVolume = (val: number) => {
     setSoundVolume(val);
@@ -526,26 +563,7 @@ export default function App() {
         onChangeVolume={handleChangeVolume}
         onToggleSound={handleToggleSound}
         isFallback2D={isFallback2D}
-        onToggleFallback={() => {
-          const currentSt = stationRef.current;
-          setIsFallback2D((prev) => {
-            const next = !prev;
-            window.requestAnimationFrame(() => {
-              window.requestAnimationFrame(() => {
-                if (next) {
-                  const anchor = document.querySelector(`[data-overlay="${currentSt}"]`);
-                  anchor?.scrollIntoView({ behavior: 'instant' });
-                } else {
-                  const st = STATIONS.find((s) => s.id === currentSt);
-                  const targetY = scrollYFor(st?.rest ?? 0);
-                  window.scrollTo(0, targetY);
-                  syncStateFromProgress(st?.rest ?? 0);
-                }
-              });
-            });
-            return next;
-          });
-        }}
+        onToggleFallback={handleToggleFallback}
         cartCount={totalCartCount}
         onOpenCart={() => setIsCartOpen(true)}
         wishlistCount={wishlistIds.length}

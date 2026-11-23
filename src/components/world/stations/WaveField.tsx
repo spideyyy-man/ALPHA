@@ -5,6 +5,8 @@ import { world } from '../../../world/state';
 import { PALETTE } from '../../../world/palette';
 import { QUALITY_PRESETS, QualityTier } from '../../../world/quality';
 import { local } from '../../../world/journey';
+import { acousticEngine } from '../../../utils/audioEngine';
+import { setWorldCursor } from '../../ui/Cursor';
 
 interface WaveFieldProps {
   quality: QualityTier;
@@ -24,6 +26,8 @@ function smoothstep(e0: number, e1: number, x: number): number {
 export const WaveField: React.FC<WaveFieldProps> = ({ quality }) => {
   const groupRef = useRef<THREE.Group>(null);
   const beaconRingRef = useRef<THREE.Mesh>(null);
+  const orbRef = useRef<THREE.Mesh>(null);
+  const orbPulseRef = useRef({ active: false, time: -10 });
   const seg = QUALITY_PRESETS[quality].terrainSegments;
 
   const terrainMaterial = useMemo(() => {
@@ -32,6 +36,7 @@ export const WaveField: React.FC<WaveFieldProps> = ({ quality }) => {
         uTime: { value: 0 },
         uDrive: { value: 0.4 },
         uPanX: { value: 0 },
+        uOrbPulse: { value: -10 },
         uSodium: { value: new THREE.Color(PALETTE.sodium) },
         uCobalt: { value: new THREE.Color('#3b62b8') },
         uInk: { value: new THREE.Color('#090c12') },
@@ -66,6 +71,7 @@ export const WaveField: React.FC<WaveFieldProps> = ({ quality }) => {
         uniform float uTime;
         uniform float uDrive;
         uniform float uPanX;
+        uniform float uOrbPulse;
         uniform vec3 uSodium;
         uniform vec3 uCobalt;
         uniform vec3 uInk;
@@ -107,12 +113,18 @@ export const WaveField: React.FC<WaveFieldProps> = ({ quality }) => {
           float phase = hExact * 2.2;
           float contour = smoothstep(0.935, 0.992, abs(sin(phase * 3.14159)));
 
-          float radialFade = smoothstep(29.0, 4.0, length(vW.xz - vec2(0.0, -31.0)));
+          float rFromOrb = length(vW.xz - vec2(0.0, -31.0));
+          float pulseFront = (uOrbPulse >= 0.0)
+            ? smoothstep(1.6, 0.0, abs(rFromOrb - uOrbPulse * 14.0)) * exp(-uOrbPulse * 0.9)
+            : 0.0;
+
+          float radialFade = smoothstep(29.0, 4.0, rFromOrb);
           vec3 baseShade = mix(uInk, uInk * 1.35 + uCobalt * 0.22, rimDiff * 0.8 + fresnel * 0.35);
           vec3 warmWash = mix(uCobalt * 0.7, uSodium * 0.95, smoothstep(0.32, 0.8, normH));
 
           vec3 col = baseShade
-            + warmWash * (keyDiff * 0.28 + contour * 0.36 + spec * 0.38) * radialFade;
+            + warmWash * (keyDiff * 0.28 + contour * 0.36 + spec * 0.38) * radialFade
+            + mix(uSodium, uCobalt, 0.28) * pulseFront * 0.75 * radialFade;
           gl_FragColor = vec4(mix(uInk, col, radialFade), 1.0);
         }
       `,
@@ -157,7 +169,27 @@ export const WaveField: React.FC<WaveFieldProps> = ({ quality }) => {
       const s = 1 + 0.035 * Math.sin(t * 1.4) * drive;
       beaconRingRef.current.scale.set(s, s, 1);
     }
+
+    if (orbPulseRef.current.active) {
+      orbPulseRef.current.time += dt;
+      terrainMaterial.uniforms.uOrbPulse.value = orbPulseRef.current.time;
+      if (orbRef.current) {
+        orbRef.current.position.y = 0.85 + Math.sin(Math.min(Math.PI, orbPulseRef.current.time * 2.4)) * 0.16;
+      }
+      if (orbPulseRef.current.time > 2.6) {
+        orbPulseRef.current.active = false;
+        terrainMaterial.uniforms.uOrbPulse.value = -10;
+        if (orbRef.current) orbRef.current.position.y = 0.85;
+      }
+    }
   });
+
+  const handleOrbClick = (e: { stopPropagation: () => void }) => {
+    e.stopPropagation();
+    orbPulseRef.current = { active: true, time: 0 };
+    terrainMaterial.uniforms.uOrbPulse.value = 0;
+    acousticEngine.playClick(110);
+  };
 
   return (
     <group ref={groupRef}>
@@ -182,7 +214,16 @@ export const WaveField: React.FC<WaveFieldProps> = ({ quality }) => {
           />
         </mesh>
 
-        <mesh position={[0, 0.85, 0]}>
+        <mesh
+          ref={orbRef}
+          position={[0, 0.85, 0]}
+          onClick={handleOrbClick}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            setWorldCursor('PULSE');
+          }}
+          onPointerOut={() => setWorldCursor(null)}
+        >
           <sphereGeometry args={[0.72, 48, 36]} />
           <meshPhysicalMaterial
             color="#d8d4cb"

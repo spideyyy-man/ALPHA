@@ -244,82 +244,82 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
           color={PALETTE.cobalt}
         />
 
-        {/* Local Procedural IBL Environment (never remote preset) */}
-        <Environment resolution={maxTier === 'low' ? 96 : 256} frames={1}>
-          <Lightformer
-            intensity={2.8}
-            rotation-x={Math.PI / 2}
-            position={[0, 8, 0]}
-            scale={[14, 8, 1]}
-            color={PALETTE.bone}
-          />
-          <Lightformer
-            intensity={1.6}
-            position={[0, 3, 9]}
-            scale={[10, 4, 1]}
-            color={PALETTE.bone}
-          />
-          <Lightformer
-            intensity={2.1}
-            rotation-y={-Math.PI / 2}
-            position={[8, 2, 0]}
-            scale={[12, 4, 1]}
-            color={PALETTE.sodium}
-          />
-          <Lightformer
-            intensity={1.9}
-            rotation-y={Math.PI / 2}
-            position={[-8, 2, 0]}
-            scale={[12, 4, 1]}
-            color={PALETTE.cobalt}
-          />
-        </Environment>
-
+        {/* Local Procedural IBL Environment (suspended independently so geometry renders frame 1) */}
         <Suspense fallback={null}>
-          {/* Smooth Twilight Sky Dome + Seamless Radial Obsidian Horizon Floor */}
-          <AtmosphericHorizon quality={quality} />
-          {/* Architectural Hall Horizon Rails bridging Entry Threshold to Soundstage (z=+16..-18) */}
-          {[-3.4, 3.4].map((xRail, idx) => (
-            <mesh key={`spine-rail-${idx}`} position={[xRail, 0.012, -1]}>
-              <boxGeometry args={[0.02, 0.012, 34]} />
-              <meshStandardMaterial
-                color={idx === 0 ? PALETTE.cobalt : PALETTE.sodium}
-                emissive={idx === 0 ? PALETTE.cobalt : PALETTE.sodium}
-                emissiveIntensity={0.5}
-                toneMapped={false}
-              />
-            </mesh>
-          ))}
-          <AcousticDust quality={quality} />
-          <SilenceTunnel quality={quality} />
-          <MonolithHall
-            quality={quality}
-            activeSubsystem={activeSubsystem}
-            onSelectSubsystem={onSelectSubsystem}
-            soundEnabled={soundEnabled}
-            frequency={frequency}
-          />
-          <ResonanceRings />
-          <WaveField quality={quality} />
-          <PersonaWorlds />
-          <Exhibition
-            activeCategory={activeCategory}
-            currentExhibit={currentExhibit}
-            focusedIndex={focusedIndex}
-            focusFinish={focusFinish}
-            onFocusProduct={onFocusProduct}
-            dragRotationRef={dragRotationRef}
-          />
-          <Atelier
-            quality={quality}
-            formFactor={formFactor}
-            finish={finish}
-            grilleMaterial={grilleMaterial}
-            soundEnabled={soundEnabled}
-            onSelectFinish={onSelectFinish}
-            dragRotationRef={dragRotationRef}
-          />
+          <Environment resolution={maxTier === 'low' ? 96 : 256} frames={1}>
+            <Lightformer
+              intensity={2.8}
+              rotation-x={Math.PI / 2}
+              position={[0, 8, 0]}
+              scale={[14, 8, 1]}
+              color={PALETTE.bone}
+            />
+            <Lightformer
+              intensity={1.6}
+              position={[0, 3, 9]}
+              scale={[10, 4, 1]}
+              color={PALETTE.bone}
+            />
+            <Lightformer
+              intensity={2.1}
+              rotation-y={-Math.PI / 2}
+              position={[8, 2, 0]}
+              scale={[12, 4, 1]}
+              color={PALETTE.sodium}
+            />
+            <Lightformer
+              intensity={1.9}
+              rotation-y={Math.PI / 2}
+              position={[-8, 2, 0]}
+              scale={[12, 4, 1]}
+              color={PALETTE.cobalt}
+            />
+          </Environment>
         </Suspense>
+
+        {/* Smooth Twilight Sky Dome + Seamless Radial Obsidian Horizon Floor */}
+        <AtmosphericHorizon quality={quality} />
+        {/* Architectural Hall Horizon Rails bridging Entry Threshold to Soundstage (z=+16..-18) */}
+        {[-3.4, 3.4].map((xRail, idx) => (
+          <mesh key={`spine-rail-${idx}`} position={[xRail, 0.012, -1]}>
+            <boxGeometry args={[0.02, 0.012, 34]} />
+            <meshStandardMaterial
+              color={idx === 0 ? PALETTE.cobalt : PALETTE.sodium}
+              emissive={idx === 0 ? PALETTE.cobalt : PALETTE.sodium}
+              emissiveIntensity={0.5}
+              toneMapped={false}
+            />
+          </mesh>
+        ))}
+        <AcousticDust quality={quality} />
+        <SilenceTunnel quality={quality} />
+        <MonolithHall
+          quality={quality}
+          activeSubsystem={activeSubsystem}
+          onSelectSubsystem={onSelectSubsystem}
+          soundEnabled={soundEnabled}
+          frequency={frequency}
+        />
+        <ResonanceRings />
+        <WaveField quality={quality} />
+        <PersonaWorlds />
+        <Exhibition
+          activeCategory={activeCategory}
+          currentExhibit={currentExhibit}
+          focusedIndex={focusedIndex}
+          focusFinish={focusFinish}
+          onFocusProduct={onFocusProduct}
+          dragRotationRef={dragRotationRef}
+        />
+        <Atelier
+          quality={quality}
+          formFactor={formFactor}
+          finish={finish}
+          grilleMaterial={grilleMaterial}
+          soundEnabled={soundEnabled}
+          onSelectFinish={onSelectFinish}
+          dragRotationRef={dragRotationRef}
+        />
       </Canvas>
     </div>
   );

@@ -253,7 +253,7 @@ export const TransducerModel: React.FC<TransducerModelProps> = ({
         const dragX = dragRotationRef ? dragRotationRef.current.x : 0;
         const pxY = pointerParallax ? (state.pointer.x * Math.PI) / 14 : 0;
         const pxX = pointerParallax ? (state.pointer.y * Math.PI) / 18 : 0;
-        const spin = autoSpin ? t * 0.28 : 0;
+        const spin = autoSpin ? Math.sin(t * 0.42) * 0.44 : 0;
 
         const targetRotY = rotationY + dragY + pxY + spin;
         const targetRotX = dragX + pxX;

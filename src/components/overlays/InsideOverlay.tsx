@@ -81,7 +81,7 @@ export const InsideOverlay: React.FC<InsideOverlayProps> = ({
       <div className="w-full max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         {/* Side-Aligned Five-Stage Explanation Panel (supports 3D fan-out, never covers it) */}
         <div
-          className="lg:col-span-4 md:max-w-[390px] glass-panel rounded-2xl p-4 sm:p-5 space-y-3.5 pointer-events-auto max-h-[38vh] md:max-h-[82vh] overflow-y-auto"
+          className="lg:col-span-4 md:max-w-[345px] glass-panel rounded-2xl p-4 sm:p-5 space-y-3 pointer-events-auto max-h-[38vh] md:max-h-[82vh] overflow-y-auto no-scrollbar"
           data-lenis-prevent
         >
           {/* Header Row */}

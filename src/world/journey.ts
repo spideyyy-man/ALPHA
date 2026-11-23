@@ -48,15 +48,15 @@ export function orbitPose(
 
   const pos = new THREE.Vector3(
     EXHIBITION_CENTER.x + Rc * Math.cos(theta),
-    3.0,
+    isMobile ? 2.65 : 3.0,
     EXHIBITION_CENTER.z + Rc * Math.sin(theta)
   );
   const target = new THREE.Vector3(
-    EXHIBITION_CENTER.x + Rp * Math.cos(theta),
-    1.4,
-    EXHIBITION_CENTER.z + Rp * Math.sin(theta)
+    EXHIBITION_CENTER.x + (isMobile ? Rp * 0.94 : Rp) * Math.cos(theta),
+    isMobile ? 0.92 : 1.4,
+    EXHIBITION_CENTER.z + (isMobile ? Rp * 0.94 : Rp) * Math.sin(theta)
   );
-  return { pos, target, fov: isMobile ? 42 : 36 };
+  return { pos, target, fov: isMobile ? 44 : 36 };
 }
 
 interface Keyframe {
@@ -82,9 +82,9 @@ const KEYFRAMES: Keyframe[] = [
   // Monolith Flagship Reveal
   { p: 0.22, pos: [6.4, 2.95, 7.2], target: [-1.5, 2.2, 0], fov: 36, roll: 0 },
   // Five-Part Breakdown Orbital Arc
-  { p: 0.26, pos: [7.2, 3.2, 8.6], target: [-1.25, 2.35, 0.15], fov: 42, roll: 0 },
-  { p: 0.34, pos: [9.0, 3.45, 6.2], target: [-1.15, 2.4, 0.1], fov: 44, roll: -0.02 },
-  { p: 0.41, pos: [6.2, 2.8, 2.8], target: [-0.65, 2.25, -0.8], fov: 44, roll: 0.02 },
+  { p: 0.26, pos: [7.2, 3.2, 8.6], target: [-1.45, 2.35, 0.15], fov: 42, roll: 0 },
+  { p: 0.34, pos: [9.2, 3.45, 6.4], target: [-1.45, 2.4, 0.1], fov: 44, roll: -0.02 },
+  { p: 0.41, pos: [6.2, 2.8, 2.8], target: [-0.85, 2.25, -0.8], fov: 44, roll: 0.02 },
   // Going Inside Core Dive -> Stereo Field Low Skim & Pullback
   { p: 0.45, pos: [1.1, 2.15, -4.5], target: [0, 2.05, -20], fov: 47, roll: 0.03 },
   { p: 0.495, pos: [-0.6, 2.7, -18.5], target: [0.8, 0.85, -33], fov: 44, roll: -0.025 },
@@ -101,6 +101,7 @@ const KEYFRAMES: Keyframe[] = [
   // Phase 02 World 04: The Sanctuary Builder (entry lamp weave -> cinema room reveal -> Sound Plaza)
   { p: 0.72, pos: [19.8, 2.05, -69.0], target: [16.0, 1.3, -64.0], fov: 40, roll: 0.02 },
   { p: 0.745, pos: [12.4, 2.15, -69.2], target: [16.0, 1.25, -64.0], fov: 40, roll: 0 },
+  { p: 0.76, pos: [3.2, 2.85, -42.5], target: [0.0, 1.5, -45.2], fov: 38, roll: 0 },
   {
     p: 0.77,
     pos: [k9.pos.x, k9.pos.y, k9.pos.z],
@@ -179,6 +180,8 @@ export function getCameraPose(
     if (p >= 0.17 && p < 0.44) {
       out.target.x *= 0.18;
       out.target.y -= 0.55;
+    } else if (p >= 0.53 && p < 0.77) {
+      out.target.y -= 0.42;
     } else if (p >= 0.9 && p <= 0.98) {
       // Shift mobile Studio camera slightly forward & toward center so speaker drivers sit 3/4 front-facing above bottom drawer
       out.pos.x = THREE.MathUtils.lerp(out.pos.x, 1.35, 0.55);

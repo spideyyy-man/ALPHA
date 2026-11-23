@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { PALETTE } from '../../world/palette';
@@ -28,26 +28,29 @@ export const WorldText: React.FC<WorldTextProps> = ({
   maxWidth,
   opacity = 1,
 }) => {
+  if (opacity <= 0.01) return null;
   return (
-    <Text
-      font="/fonts/archivo-800.woff"
-      sdfGlyphSize={32}
-      position={position}
-      rotation={rotation}
-      fontSize={fontSize}
-      color={color}
-      anchorX={anchorX}
-      anchorY={anchorY}
-      letterSpacing={letterSpacing}
-      maxWidth={maxWidth}
-      textAlign="center"
-      lineHeight={1.25}
-      material-fog={true}
-      material-side={THREE.FrontSide}
-      material-transparent={opacity < 1}
-      material-opacity={opacity}
-    >
-      {children}
-    </Text>
+    <Suspense fallback={null}>
+      <Text
+        font="/fonts/archivo-800.woff"
+        sdfGlyphSize={64}
+        position={position}
+        rotation={rotation}
+        fontSize={fontSize}
+        color={color}
+        anchorX={anchorX}
+        anchorY={anchorY}
+        letterSpacing={letterSpacing}
+        maxWidth={maxWidth}
+        textAlign="center"
+        lineHeight={1.25}
+        material-fog={true}
+        material-side={THREE.FrontSide}
+        material-transparent={opacity < 1}
+        material-opacity={opacity}
+      >
+        {children}
+      </Text>
+    </Suspense>
   );
 };

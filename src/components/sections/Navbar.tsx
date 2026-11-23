@@ -82,23 +82,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                   type="button"
                   data-testid={`nav-station-${st.id}`}
                   onClick={() => onNavigateStation(st.id)}
-                  className={`relative px-2.5 py-1.5 rounded-full mono-label text-[10px] whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`relative px-2.5 py-1.5 rounded-full mono-label text-[10px] whitespace-nowrap transition-colors duration-150 cursor-pointer ${
                     active
-                      ? 'z-10 text-[#0b0e13] font-medium'
-                      : 'z-0 text-[#f1ece2]/70 hover:text-[#f1ece2]'
+                      ? 'bg-[#f1ece2] text-[#0b0e13] font-semibold shadow-sm'
+                      : 'bg-transparent text-[#f1ece2]/75 hover:text-[#f1ece2]'
                   }`}
                 >
-                  {active && (
-                    <motion.span
-                      layoutId="nav-station-pill"
-                      transition={{
-                        duration: 0.16,
-                        ease: 'easeOut',
-                      }}
-                      className="absolute inset-0 rounded-full bg-[#f1ece2] z-0"
-                    />
-                  )}
-                  <span className="relative z-10">{st.label}</span>
+                  <span>{st.label}</span>
                 </button>
               );
             })}

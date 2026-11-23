@@ -314,16 +314,22 @@ export const Exhibition: React.FC<ExhibitionProps> = ({
             </group>
 
             {/* Museum Plaque Nameplate on Pedestal Front Apron (active plinth only to eliminate rear glyph bleed) */}
-            <group position={[0, 0.65, 0]} rotation={[0, rotY, 0]}>
-              <WorldText
-                position={[0, 0, 0.99]}
-                fontSize={0.115}
-                color={PALETTE.bone}
-                opacity={matches && (isActive || isHovered) ? 1 : 0}
-              >
-                {`${product.name.toUpperCase()}\n$${product.price}`}
-              </WorldText>
-            </group>
+            {(isActive || isHovered) && matches && (
+              <group position={[0, 0.65, 0]} rotation={[0, rotY, 0]}>
+                <mesh position={[0, 0, 0.99]}>
+                  <boxGeometry args={[1.04, 0.34, 0.02]} />
+                  <meshStandardMaterial color="#0b0e14" metalness={0.75} roughness={0.35} />
+                </mesh>
+                <WorldText
+                  position={[0, 0, 1.015]}
+                  fontSize={0.11}
+                  color={PALETTE.bone}
+                  opacity={1}
+                >
+                  {`${product.name.toUpperCase()}\n$${product.price}`}
+                </WorldText>
+              </group>
+            )}
 
             {showShaft && (
               <LightShaft
