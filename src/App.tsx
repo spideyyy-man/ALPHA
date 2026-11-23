@@ -168,6 +168,55 @@ export default function App() {
     [focusedIndex, openFocusAtIndex]
   );
 
+  const stationRef = useRef<StationId>('silence');
+  const exhibitRef = useRef<number>(0);
+  const phaseRef = useRef<number>(0);
+  const worldPhaseRef = useRef<number>(0);
+
+  const syncStateFromProgress = useCallback((p: number) => {
+    world.progress = p;
+    document.documentElement.style.setProperty('--journey', String(p));
+
+    const nextStation = stationAt(p);
+    if (nextStation !== stationRef.current) {
+      if (stationRef.current === 'inside') {
+        setActiveSubsystem('all');
+      }
+      stationRef.current = nextStation;
+      world.station = nextStation;
+      setStation(nextStation);
+      if (nextStation !== 'exhibition' && world.focus.active) {
+        setFocusedProductId(null);
+        world.focus.active = false;
+        world.focus.index = -1;
+      }
+    }
+
+    if (nextStation === 'inside') {
+      const nextPhase = breakdownPhaseAt(p);
+      if (nextPhase !== phaseRef.current) {
+        phaseRef.current = nextPhase;
+        setBreakdownPhase(nextPhase);
+      }
+    }
+
+    if (nextStation === 'worlds') {
+      const nextWorld = worldPhaseAt(p);
+      if (nextWorld !== worldPhaseRef.current) {
+        worldPhaseRef.current = nextWorld;
+        setWorldPhase(nextWorld);
+      }
+    }
+
+    if (nextStation === 'exhibition') {
+      const nextEx = exhibitIndexAt(p);
+      if (nextEx !== exhibitRef.current) {
+        exhibitRef.current = nextEx;
+        setCurrentExhibit(nextEx);
+      }
+    }
+  }, []);
+
   const goToProgress = useCallback(
     (p: number, immediate = false) => {
       if (mode === 'flow') {
@@ -183,22 +232,7 @@ export default function App() {
           window.lenis.scrollTo(targetY, { immediate: true });
         }
         window.scrollTo(0, targetY);
-        world.progress = p;
-        const st = stationAt(p);
-        world.station = st;
-        setStation(st);
-        if (st === 'worlds') {
-          setWorldPhase(worldPhaseAt(p));
-        }
-        if (st === 'exhibition') {
-          setCurrentExhibit(exhibitIndexAt(p));
-        }
-        if (st === 'inside') {
-          setBreakdownPhase(breakdownPhaseAt(p));
-        } else {
-          setActiveSubsystem('all');
-        }
-        document.documentElement.style.setProperty('--journey', String(p));
+        syncStateFromProgress(p);
         tlRef.current?.progress(p);
         ScrollTrigger.update();
       } else if (window.lenis) {
@@ -207,7 +241,7 @@ export default function App() {
         window.scrollTo({ top: targetY, behavior: 'smooth' });
       }
     },
-    [mode, isReducedMotion]
+    [mode, isReducedMotion, syncStateFromProgress]
   );
 
   const goToStation = useCallback(
@@ -254,7 +288,7 @@ export default function App() {
       const WINDOWS: Record<StationId, { fadeIn: number; fadeOut: number }> = {
         silence: { fadeIn: 0, fadeOut: 0.115 },
         monolith: { fadeIn: 0.175, fadeOut: 0.244 },
-        inside: { fadeIn: 0.258, fadeOut: 0.448 },
+        inside: { fadeIn: 0.258, fadeOut: 0.402 },
         field: { fadeIn: 0.462, fadeOut: 0.518 },
         worlds: { fadeIn: 0.534, fadeOut: 0.742 },
         exhibition: { fadeIn: 0.756, fadeOut: 0.892 },
@@ -309,11 +343,6 @@ export default function App() {
       // Ensure timeline spans full 0..1 duration
       tl.set({}, {}, 1);
 
-      let lastStation: StationId = 'silence';
-      let lastExhibit = 0;
-      let lastPhase = 0;
-      let lastWorldPhase = 0;
-
       const trigger = ScrollTrigger.create({
         trigger: '#journey',
         start: 'top top',
@@ -321,46 +350,7 @@ export default function App() {
         scrub: true,
         animation: tl,
         onUpdate: (self) => {
-          const p = self.progress;
-          world.progress = p;
-          document.documentElement.style.setProperty('--journey', String(p));
-
-          const nextStation = stationAt(p);
-          if (nextStation !== lastStation) {
-            if (lastStation === 'inside') {
-              setActiveSubsystem('all');
-            }
-            lastStation = nextStation;
-            world.station = nextStation;
-            setStation(nextStation);
-            if (nextStation !== 'exhibition' && world.focus.active) {
-              closeFocus();
-            }
-          }
-
-          if (nextStation === 'inside') {
-            const nextPhase = breakdownPhaseAt(p);
-            if (nextPhase !== lastPhase) {
-              lastPhase = nextPhase;
-              setBreakdownPhase(nextPhase);
-            }
-          }
-
-          if (nextStation === 'worlds') {
-            const nextWorld = worldPhaseAt(p);
-            if (nextWorld !== lastWorldPhase) {
-              lastWorldPhase = nextWorld;
-              setWorldPhase(nextWorld);
-            }
-          }
-
-          if (nextStation === 'exhibition') {
-            const nextEx = exhibitIndexAt(p);
-            if (nextEx !== lastExhibit) {
-              lastExhibit = nextEx;
-              setCurrentExhibit(nextEx);
-            }
-          }
+          syncStateFromProgress(self.progress);
         },
       });
 
@@ -536,7 +526,26 @@ export default function App() {
         onChangeVolume={handleChangeVolume}
         onToggleSound={handleToggleSound}
         isFallback2D={isFallback2D}
-        onToggleFallback={() => setIsFallback2D((prev) => !prev)}
+        onToggleFallback={() => {
+          const currentSt = stationRef.current;
+          setIsFallback2D((prev) => {
+            const next = !prev;
+            window.requestAnimationFrame(() => {
+              window.requestAnimationFrame(() => {
+                if (next) {
+                  const anchor = document.querySelector(`[data-overlay="${currentSt}"]`);
+                  anchor?.scrollIntoView({ behavior: 'instant' });
+                } else {
+                  const st = STATIONS.find((s) => s.id === currentSt);
+                  const targetY = scrollYFor(st?.rest ?? 0);
+                  window.scrollTo(0, targetY);
+                  syncStateFromProgress(st?.rest ?? 0);
+                }
+              });
+            });
+            return next;
+          });
+        }}
         cartCount={totalCartCount}
         onOpenCart={() => setIsCartOpen(true)}
         wishlistCount={wishlistIds.length}

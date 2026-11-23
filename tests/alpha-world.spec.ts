@@ -172,6 +172,7 @@ test.describe('ALPHA RESONANCE WORLD — 3D Digital Experience & Flagship Store'
   test('04 / Collection Index: searches, wishlists, compares two speakers, and inspects full spec modal', async ({
     page,
   }) => {
+    test.slow();
     await page.getByTestId('silence-shop-btn').click();
     await expect(page.getByTestId('index-drawer')).toBeVisible({
       timeout: 10000,

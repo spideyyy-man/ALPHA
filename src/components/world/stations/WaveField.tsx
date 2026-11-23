@@ -48,12 +48,10 @@ export const WaveField: React.FC<WaveFieldProps> = ({ quality }) => {
           vec2 center = vec2(uPanX * 3.5, -31.0);
           float r = length(wp.xz - center);
 
-          // Single coherent slow organic sub-bass wave system
           float radial = sin(r * 0.55 - uTime * 1.15) / (1.0 + r * 0.08);
           float swell = sin(wp.x * 0.16 + uTime * 0.45) * cos(wp.z * 0.18 - uTime * 0.35) * 0.45;
           float h = (radial * 0.95 + swell) * uDrive;
 
-          // Keep central plinth area & adjacent Plaza flat for seamless floor continuity
           float keepFlatCenter = smoothstep(2.2, 6.2, length(wp.xz - vec2(0.0, -31.0)));
           float keepFlatPlaza = smoothstep(11.0, 20.0, length(wp.xz - vec2(0.0, -52.0)));
           float mask = keepFlatCenter * keepFlatPlaza * (1.0 - smoothstep(-20.0, -13.0, wp.z));
@@ -65,24 +63,57 @@ export const WaveField: React.FC<WaveFieldProps> = ({ quality }) => {
         }
       `,
       fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uDrive;
+        uniform float uPanX;
         uniform vec3 uSodium;
         uniform vec3 uCobalt;
         uniform vec3 uInk;
         varying float vH;
         varying vec3 vW;
 
+        float sampleFieldHeight(vec2 xz) {
+          vec2 center = vec2(uPanX * 3.5, -31.0);
+          float r = length(xz - center);
+          float radial = sin(r * 0.55 - uTime * 1.15) / (1.0 + r * 0.08);
+          float swell = sin(xz.x * 0.16 + uTime * 0.45) * cos(xz.y * 0.18 - uTime * 0.35) * 0.45;
+          float h = (radial * 0.95 + swell) * uDrive;
+          float keepFlatCenter = smoothstep(2.2, 6.2, length(xz - vec2(0.0, -31.0)));
+          float keepFlatPlaza = smoothstep(11.0, 20.0, length(xz - vec2(0.0, -52.0)));
+          float mask = keepFlatCenter * keepFlatPlaza * (1.0 - smoothstep(-20.0, -13.0, xz.y));
+          return h * mask;
+        }
+
         void main() {
-          float normH = clamp(vH * 0.55 + 0.5, 0.0, 1.0);
+          // Analytical per-pixel central-difference normal eliminates low-poly trough faceting
+          float eps = 0.08;
+          float hx = sampleFieldHeight(vW.xz + vec2(eps, 0.0)) - sampleFieldHeight(vW.xz - vec2(eps, 0.0));
+          float hz = sampleFieldHeight(vW.xz + vec2(0.0, eps)) - sampleFieldHeight(vW.xz - vec2(0.0, eps));
+          vec3 n = normalize(vec3(-hx, 2.0 * eps, -hz));
 
-          // Restrained topographic wave contours catching warm copper & deep cobalt light
-          float phase = vH * 2.4;
-          float contour = smoothstep(0.92, 0.99, abs(sin(phase * 3.14159)));
+          float hExact = sampleFieldHeight(vW.xz);
+          float normH = clamp(hExact * 0.52 + 0.5, 0.0, 1.0);
 
-          vec3 tone = mix(uCobalt * 0.65, uSodium * 0.85, smoothstep(0.35, 0.78, normH));
-          float radialFade = smoothstep(28.0, 4.0, length(vW.xz - vec2(0.0, -31.0)));
+          vec3 keyDir = normalize(vec3(0.45, 0.72, 0.52));
+          vec3 rimDir = normalize(vec3(-0.6, 0.42, -0.68));
+          vec3 viewDir = normalize(cameraPosition - vW);
+          vec3 halfVec = normalize(keyDir + viewDir);
 
-          vec3 col = uInk + tone * (contour * 0.52 + 0.14 * normH) * radialFade;
-          gl_FragColor = vec4(col, 1.0);
+          float keyDiff = max(dot(n, keyDir), 0.0);
+          float rimDiff = max(dot(n, rimDir), 0.0);
+          float spec = pow(max(dot(n, halfVec), 0.0), 28.0);
+          float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0);
+
+          float phase = hExact * 2.2;
+          float contour = smoothstep(0.935, 0.992, abs(sin(phase * 3.14159)));
+
+          float radialFade = smoothstep(29.0, 4.0, length(vW.xz - vec2(0.0, -31.0)));
+          vec3 baseShade = mix(uInk, uInk * 1.35 + uCobalt * 0.22, rimDiff * 0.8 + fresnel * 0.35);
+          vec3 warmWash = mix(uCobalt * 0.7, uSodium * 0.95, smoothstep(0.32, 0.8, normH));
+
+          vec3 col = baseShade
+            + warmWash * (keyDiff * 0.28 + contour * 0.36 + spec * 0.38) * radialFade;
+          gl_FragColor = vec4(mix(uInk, col, radialFade), 1.0);
         }
       `,
     });
@@ -97,7 +128,7 @@ export const WaveField: React.FC<WaveFieldProps> = ({ quality }) => {
   useFrame((state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
     const p = world.progress;
-    const isVisible = p >= 0.42 && p <= 0.56;
+    const isVisible = p >= 0.435 && p <= 0.552;
     if (groupRef.current) {
       groupRef.current.visible = isVisible;
     }

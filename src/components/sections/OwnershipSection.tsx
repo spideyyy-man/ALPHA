@@ -118,7 +118,7 @@ export const OwnershipSection: React.FC<OwnershipSectionProps> = ({
     <footer
       id="support"
       aria-label="Ownership, Warranty and Customer Support"
-      className="relative z-30 min-h-screen w-full flex flex-col justify-between px-5 sm:px-10 lg:px-16 pt-24 pb-12 bg-[#0b0e13]/96 border-t border-[#f1ece2]/10"
+      className="relative z-30 min-h-screen w-full flex flex-col justify-between px-5 sm:px-10 lg:px-16 pt-24 pb-12 bg-[#0b0e13] border-t border-[#f1ece2]/10"
     >
       <div className="max-w-[1440px] mx-auto w-full my-auto space-y-10">
         {/* Header */}

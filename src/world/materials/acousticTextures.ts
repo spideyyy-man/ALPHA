@@ -11,6 +11,16 @@ let cachedWovenMaps: {
 } | null = null;
 let cachedConeNormal: THREE.CanvasTexture | null = null;
 let cachedKnurledNormal: THREE.CanvasTexture | null = null;
+let cachedWoodMaps: {
+  map: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+  normalMap: THREE.CanvasTexture;
+} | null = null;
+let cachedStoneMaps: {
+  map: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+  normalMap: THREE.CanvasTexture;
+} | null = null;
 
 export function getBrushedNormalTexture(): THREE.CanvasTexture {
   if (cachedBrushedNormal) return cachedBrushedNormal;
@@ -244,4 +254,157 @@ export function getKnurledNormalMap(): THREE.CanvasTexture {
   tex.needsUpdate = true;
   cachedKnurledNormal = tex;
   return tex;
+}
+
+export function getWoodGrainMaps(): {
+  map: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+  normalMap: THREE.CanvasTexture;
+} {
+  if (cachedWoodMaps) return cachedWoodMaps;
+
+  const size = 256;
+  const cCanvas = document.createElement('canvas');
+  cCanvas.width = size;
+  cCanvas.height = size;
+  const cCtx = cCanvas.getContext('2d');
+
+  const rCanvas = document.createElement('canvas');
+  rCanvas.width = size;
+  rCanvas.height = size;
+  const rCtx = rCanvas.getContext('2d');
+
+  const nCanvas = document.createElement('canvas');
+  nCanvas.width = size;
+  nCanvas.height = size;
+  const nCtx = nCanvas.getContext('2d');
+
+  if (cCtx && rCtx && nCtx) {
+    cCtx.fillStyle = '#c8b29b';
+    cCtx.fillRect(0, 0, size, size);
+    rCtx.fillStyle = 'rgb(155, 155, 155)';
+    rCtx.fillRect(0, 0, size, size);
+    nCtx.fillStyle = 'rgb(128, 128, 255)';
+    nCtx.fillRect(0, 0, size, size);
+
+    let seed = 4219;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    for (let y = 0; y < size; y++) {
+      const wave = Math.sin(y * 0.14) * 14 + (rand() - 0.5) * 26;
+      const lum = Math.max(115, Math.min(235, Math.floor(188 + wave)));
+      cCtx.fillStyle = `rgb(${lum}, ${Math.floor(lum * 0.88)}, ${Math.floor(lum * 0.76)})`;
+      cCtx.fillRect(0, y, size, 1);
+
+      const rough = Math.max(95, Math.min(220, Math.floor(155 - wave * 0.9)));
+      rCtx.fillStyle = `rgb(${rough}, ${rough}, ${rough})`;
+      rCtx.fillRect(0, y, size, 1);
+
+      const ny = Math.max(102, Math.min(154, Math.floor(128 + wave * 0.6)));
+      nCtx.fillStyle = `rgb(128, ${ny}, 255)`;
+      nCtx.fillRect(0, y, size, 1);
+    }
+
+    // Subtle plank seam lines
+    for (let py = 0; py < size; py += 64) {
+      cCtx.fillStyle = 'rgba(40, 26, 16, 0.42)';
+      cCtx.fillRect(0, py, size, 2);
+      nCtx.fillStyle = 'rgb(128, 86, 255)';
+      nCtx.fillRect(0, py, size, 2);
+    }
+  }
+
+  const configure = (c: HTMLCanvasElement, repeatX: number, repeatY: number, isColor = false) => {
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+    if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  };
+
+  cachedWoodMaps = {
+    map: configure(cCanvas, 2, 2, true),
+    roughnessMap: configure(rCanvas, 2, 2),
+    normalMap: configure(nCanvas, 2, 2),
+  };
+  return cachedWoodMaps;
+}
+
+export function getStoneConcreteMaps(): {
+  map: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+  normalMap: THREE.CanvasTexture;
+} {
+  if (cachedStoneMaps) return cachedStoneMaps;
+
+  const size = 256;
+  const cCanvas = document.createElement('canvas');
+  cCanvas.width = size;
+  cCanvas.height = size;
+  const cCtx = cCanvas.getContext('2d');
+
+  const rCanvas = document.createElement('canvas');
+  rCanvas.width = size;
+  rCanvas.height = size;
+  const rCtx = rCanvas.getContext('2d');
+
+  const nCanvas = document.createElement('canvas');
+  nCanvas.width = size;
+  nCanvas.height = size;
+  const nCtx = nCanvas.getContext('2d');
+
+  if (cCtx && rCtx && nCtx) {
+    cCtx.fillStyle = '#cfcfd4';
+    cCtx.fillRect(0, 0, size, size);
+    rCtx.fillStyle = 'rgb(190, 190, 190)';
+    rCtx.fillRect(0, 0, size, size);
+    nCtx.fillStyle = 'rgb(128, 128, 255)';
+    nCtx.fillRect(0, 0, size, size);
+
+    let seed = 8831;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    for (let i = 0; i < 4200; i++) {
+      const x = Math.floor(rand() * size);
+      const y = Math.floor(rand() * size);
+      const rad = 1 + Math.floor(rand() * 4);
+      const shade = Math.floor(155 + rand() * 80);
+      cCtx.fillStyle = `rgba(${shade}, ${shade}, ${shade + 4}, 0.25)`;
+      cCtx.fillRect(x, y, rad, rad);
+
+      const rough = Math.floor(135 + rand() * 105);
+      rCtx.fillStyle = `rgba(${rough}, ${rough}, ${rough}, 0.35)`;
+      rCtx.fillRect(x, y, rad + 1, rad + 1);
+
+      const nx = Math.floor(110 + rand() * 36);
+      const ny = Math.floor(110 + rand() * 36);
+      nCtx.fillStyle = `rgba(${nx}, ${ny}, 255, 0.3)`;
+      nCtx.fillRect(x, y, rad, rad);
+    }
+  }
+
+  const configure = (c: HTMLCanvasElement, repeat: number, isColor = false) => {
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeat, repeat);
+    if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  };
+
+  cachedStoneMaps = {
+    map: configure(cCanvas, 3, true),
+    roughnessMap: configure(rCanvas, 3),
+    normalMap: configure(nCanvas, 3),
+  };
+  return cachedStoneMaps;
 }

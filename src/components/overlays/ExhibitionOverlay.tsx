@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, ChevronDown, Grid, Eye } from 'lucide-react';
 import { ALPHA_PRODUCTS, PRODUCT_CATEGORIES } from '../../data/productData';
 import { ProductCategory, ProductItem } from '../../types';
@@ -38,7 +38,7 @@ export const ExhibitionOverlay: React.FC<ExhibitionOverlayProps> = ({
 
   const wrapperClass =
     mode === 'immersive'
-      ? 'fixed inset-0 flex flex-col justify-between px-4 sm:px-10 lg:px-14 pt-16 pb-5 pointer-events-none opacity-0 invisible'
+      ? 'fixed inset-0 flex flex-col justify-between px-4 sm:px-10 lg:px-14 pt-20 pb-5 pointer-events-none opacity-0 invisible'
       : 'relative min-h-screen flex flex-col justify-center px-5 sm:px-10 lg:px-16 py-20 border-t border-[#f1ece2]/10';
 
   const filteredFlowProducts =
@@ -169,15 +169,13 @@ export const ExhibitionOverlay: React.FC<ExhibitionOverlayProps> = ({
             data-testid="exhibit-caption"
             className="glass-panel rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-4 sm:min-w-[330px] max-w-md"
           >
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={product.id}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.22 }}
-                className="min-w-0"
-              >
+            <motion.div
+              key={product.id}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.14 }}
+              className="min-w-0"
+            >
                 <div className="mono-label text-[10px] text-[#f2a33a]">
                   {`${String(currentExhibit + 1).padStart(2, '0')} / ${String(
                     ALPHA_PRODUCTS.length
@@ -193,7 +191,6 @@ export const ExhibitionOverlay: React.FC<ExhibitionOverlayProps> = ({
                   ${product.price}
                 </div>
               </motion.div>
-            </AnimatePresence>
 
             <div className="flex items-center gap-1.5 shrink-0">
               <button

@@ -5,7 +5,7 @@ import {
   CartItem,
   MaterialFinish,
 } from '../../types';
-import { ALPHA_PRODUCTS, FINISH_CONFIGS } from '../../data/productData';
+import { ALPHA_PRODUCTS, FINISH_CONFIGS, GRILLE_MATERIALS } from '../../data/productData';
 import {
   X,
   ShoppingBag,
@@ -86,6 +86,34 @@ export const CommerceOverlays: React.FC<CommerceOverlaysProps> = ({
     }
   }, [isCartOpen]);
 
+  useEffect(() => {
+    if (!inspectedProduct && !isCompareOpen && !isWishlistOpen && !isCartOpen) {
+      return;
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (inspectedProduct) onCloseInspect();
+      else if (isCompareOpen) onCloseCompare();
+      else if (isWishlistOpen) onCloseWishlist();
+      else if (isCartOpen) onCloseCart();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    inspectedProduct,
+    isCompareOpen,
+    isWishlistOpen,
+    isCartOpen,
+    onCloseInspect,
+    onCloseCompare,
+    onCloseWishlist,
+    onCloseCart,
+  ]);
+
+  const recommendedAccessory = inspectedProduct?.compatibleAccessoryIds[0]
+    ? ALPHA_PRODUCTS.find((p) => p.id === inspectedProduct.compatibleAccessoryIds[0]) ?? null
+    : null;
+
   const subtotal = cartItems.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0
@@ -123,6 +151,9 @@ export const CommerceOverlays: React.FC<CommerceOverlaysProps> = ({
             onClick={onCloseInspect}
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={inspectedProduct.name}
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -208,7 +239,7 @@ export const CommerceOverlays: React.FC<CommerceOverlaysProps> = ({
                         ${inspectedProduct.price}
                       </div>
                       <div className="text-[10px] font-mono text-[#f1ece2]/50">
-                        Reviews open at launch.
+                        In stock · Ships in 48h
                       </div>
                     </div>
                     <button
@@ -283,28 +314,23 @@ export const CommerceOverlays: React.FC<CommerceOverlaysProps> = ({
                     </div>
                   </div>
 
-                  {/* Compatible Accessories Bundle */}
-                  {inspectedProduct.compatibleAccessoryIds.length > 0 && (
+                  {/* Compatible Accessories Bundle (resolved directly from productData) */}
+                  {recommendedAccessory && (
                     <div className="p-3.5 rounded-xl bg-[#f2a33a]/10 border border-[#f2a33a]/30 flex items-center justify-between gap-3">
                       <div>
                         <span className="text-[10px] font-mono uppercase text-[#f2a33a] block">
-                          RECOMMENDED ACCESSORY
+                          RECOMMENDED PAIRING
                         </span>
                         <span className="text-xs font-semibold text-[#f1ece2]">
-                          ALPHA Magnetic Iso-Dock & Carry Strap (+$79)
+                          {`${recommendedAccessory.name} (+$${recommendedAccessory.price})`}
                         </span>
                       </div>
                       <button
-                        onClick={() => {
-                          const acc = ALPHA_PRODUCTS.find(
-                            (p) => p.id === 'alpha-iso-dock'
-                          );
-                          if (acc) onAddToCart(acc, 'titanium');
-                        }}
-                        className="px-3 py-1.5 rounded-lg bg-[#f2a33a] text-black text-[10px] font-mono font-bold flex items-center gap-1 cursor-pointer"
+                        onClick={() => onAddToCart(recommendedAccessory, recommendedAccessory.defaultFinish)}
+                        className="px-3 py-1.5 rounded-lg bg-[#f2a33a] text-black text-[10px] font-mono font-bold flex items-center gap-1 cursor-pointer shrink-0"
                       >
                         <PlusCircle className="w-3.5 h-3.5" />
-                        <span>ADD ACCESSORY</span>
+                        <span>ADD PAIRING</span>
                       </button>
                     </div>
                   )}
@@ -335,6 +361,9 @@ export const CommerceOverlays: React.FC<CommerceOverlaysProps> = ({
             onClick={onCloseCompare}
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Acoustic System Comparison"
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
@@ -428,7 +457,7 @@ export const CommerceOverlays: React.FC<CommerceOverlaysProps> = ({
                               DIMENSIONS & WEIGHT
                             </dt>
                             <dd className="text-[#f1ece2] font-mono text-[11px]">
-                              {p.dimensions} Â· {p.weight}
+                              {p.dimensions} · {p.weight}
                             </dd>
                           </div>
                         </dl>
@@ -441,7 +470,7 @@ export const CommerceOverlays: React.FC<CommerceOverlaysProps> = ({
                         }}
                         className="w-full py-2.5 rounded-xl bg-[#f2a33a] hover:bg-[#ffb554] text-white text-xs font-mono font-semibold cursor-pointer"
                       >
-                        ADD TO BAG â€” ${p.price}
+                        ADD TO BAG — ${p.price}
                       </button>
                     </div>
                   ))}
@@ -465,6 +494,9 @@ export const CommerceOverlays: React.FC<CommerceOverlaysProps> = ({
             onClick={onCloseWishlist}
           >
             <motion.aside
+              role="dialog"
+              aria-modal="true"
+              aria-label="Saved Wishlist"
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
@@ -506,7 +538,7 @@ export const CommerceOverlays: React.FC<CommerceOverlaysProps> = ({
                             {p.name}
                           </div>
                           <div className="text-xs font-mono text-[#f2a33a]">
-                            ${p.price} Â· {p.categoryLabel}
+                            ${p.price} · {p.categoryLabel}
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
@@ -549,6 +581,9 @@ export const CommerceOverlays: React.FC<CommerceOverlaysProps> = ({
             onClick={onCloseCart}
           >
             <motion.aside
+              role="dialog"
+              aria-modal="true"
+              aria-label="Shopping Bag"
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
@@ -591,6 +626,9 @@ export const CommerceOverlays: React.FC<CommerceOverlaysProps> = ({
                           const finishObj = FINISH_CONFIGS.find(
                             (f) => f.id === item.finish
                           );
+                          const grilleObj = GRILLE_MATERIALS.find(
+                            (g) => g.id === item.grilleMaterial
+                          );
                           return (
                             <div
                               key={item.cartItemId}
@@ -603,8 +641,8 @@ export const CommerceOverlays: React.FC<CommerceOverlaysProps> = ({
                                     {item.name}
                                   </div>
                                   <div className="text-[11px] font-mono text-[#a39e93] mt-0.5">
-                                    Color: {finishObj?.name || item.finish} Â·
-                                    Grille: {item.grilleMaterial}
+                                    Color: {finishObj?.name || item.finish} ·{' '}
+                                    Grille: {grilleObj?.name || item.grilleMaterial}
                                   </div>
                                 </div>
                                 <button

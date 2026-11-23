@@ -359,7 +359,7 @@ export const ALPHA_PRODUCTS: ProductItem[] = [
           'The warm vermilion and amber stadium rings look classy in a dark room, and the sub-bass physically shakes the floor.',
       },
     ],
-    compatibleAccessoryIds: ['alpha-iso-dock'],
+    compatibleAccessoryIds: [],
   },
   {
     id: 'alpha-arc-atmos',
@@ -435,7 +435,7 @@ export const ALPHA_PRODUCTS: ProductItem[] = [
       'CNC-machined isolation feet',
     ],
     reviews: [],
-    compatibleAccessoryIds: ['alpha-iso-dock'],
+    compatibleAccessoryIds: ['alpha-arc-atmos'],
   },
   {
     id: 'alpha-studio-duo',
@@ -453,7 +453,7 @@ export const ALPHA_PRODUCTS: ProductItem[] = [
     defaultFinish: 'brass',
     availableFinishes: ['brass', 'carbon', 'titanium'],
     image: '/images/campaign-hero.jpg',
-    shortSpec: '640W Stereo Pair · Phono Preamp · 24-bit/192kHz Wireless Interlink',
+    shortSpec: '640W Stereo Pair · Phono Preamp · 24-bit/192kHz',
     description:
       'Two acoustically matched ALPHA Monolith units pre-calibrated as a phase-coherent Left/Right audiophile stereo system—with built-in Moving Magnet turntable phono stage and uncompressed inter-speaker link.',
     dimensions: '2 × (290 × 185 × 140 mm)',

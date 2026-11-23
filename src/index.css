@@ -118,6 +118,14 @@
   -webkit-backdrop-filter: none !important;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .studio-card {
   background: linear-gradient(165deg, rgba(22, 27, 38, 0.9) 0%, rgba(11, 14, 19, 0.95) 100%);
   border: 1px solid rgba(241, 236, 226, 0.1);

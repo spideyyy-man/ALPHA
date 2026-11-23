@@ -34,6 +34,7 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
   frequency,
 }) => {
   const groupRef = useRef<THREE.Group>(null);
+  const backdropTextRef = useRef<THREE.Group>(null);
   const qrdMeshRef = useRef<THREE.InstancedMesh>(null);
   const platformRef = useRef<THREE.Group>(null);
   const keyLightRef = useRef<THREE.SpotLight>(null);
@@ -100,9 +101,13 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
 
   useFrame((state) => {
     const p = world.progress;
-    const isVisible = p < 0.48 || p > 0.95;
+    const isVisible = p < 0.455 || p > 0.96;
     if (groupRef.current) {
       groupRef.current.visible = isVisible;
+    }
+    if (backdropTextRef.current) {
+      // Hide wall lettering cleanly before visitor enters Going Inside waveguide (p ~ 0.405)
+      backdropTextRef.current.visible = p < 0.405;
     }
     if (!isVisible) return;
 
@@ -261,19 +266,21 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
         />
       </group>
 
-      <WorldText position={[0, 6.6, -15]} fontSize={5.4} color={PALETTE.bone} opacity={0.82}>
-        ALPHA
-      </WorldText>
+      <group ref={backdropTextRef}>
+        <WorldText position={[0, 6.6, -15]} fontSize={5.4} color={PALETTE.bone} opacity={0.82}>
+          ALPHA
+        </WorldText>
 
-      <WorldText
-        position={[10.4, 5.4, -1]}
-        rotation={[0, -Math.PI / 2, 0]}
-        fontSize={0.78}
-        color={PALETTE.sodium}
-        opacity={0.75}
-      >
-        MONOLITH 01
-      </WorldText>
+        <WorldText
+          position={[10.4, 5.4, -1]}
+          rotation={[0, -Math.PI / 2, 0]}
+          fontSize={0.78}
+          color={PALETTE.sodium}
+          opacity={0.75}
+        >
+          MONOLITH 01
+        </WorldText>
+      </group>
 
       <LightShaft
         position={[0, 4.8, 0]}

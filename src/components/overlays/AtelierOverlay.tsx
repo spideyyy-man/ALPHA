@@ -116,10 +116,10 @@ export const AtelierOverlay: React.FC<AtelierOverlayProps> = ({
       )}
 
       <div
-        className="w-full md:w-[365px] glass-panel rounded-2xl p-3.5 sm:p-5 flex flex-col pointer-events-auto max-h-[45vh] md:max-h-[86vh]"
+        className="w-full md:w-[365px] glass-panel rounded-2xl p-3.5 sm:p-5 flex flex-col pointer-events-auto max-h-[43vh] md:max-h-[86vh]"
         data-lenis-prevent
       >
-        <div className="flex-1 min-h-0 overflow-y-auto space-y-2 sm:space-y-2.5 pr-0.5">
+        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-2 sm:space-y-2.5">
           <div>
             <div className="mono-label text-[10px] text-[#f2a33a]">BESPOKE STUDIO</div>
             <h2
@@ -135,7 +135,7 @@ export const AtelierOverlay: React.FC<AtelierOverlayProps> = ({
           <div className="mono-label text-[10px] text-[#f1ece2]/55">
             ARCHITECTURE
           </div>
-          <div className="flex md:grid md:grid-cols-2 gap-1.5 overflow-x-auto pb-0.5">
+          <div className="grid grid-cols-2 gap-1.5">
             {ATELIER_MODELS.map((m) => {
               const active = m.formFactor === formFactor;
               return (
@@ -199,7 +199,7 @@ export const AtelierOverlay: React.FC<AtelierOverlayProps> = ({
           <div className="mono-label text-[10px] text-[#f1ece2]/55">
             ACOUSTIC GRILLE
           </div>
-          <div className="flex md:flex-col gap-1 overflow-x-auto pb-0.5">
+          <div className="flex flex-col gap-1">
             {GRILLE_MATERIALS.map((g) => {
               const active = g.id === grilleMaterial;
               return (

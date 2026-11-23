@@ -1,4 +1,4 @@
-import React, { useState, Suspense, useEffect, useRef } from 'react';
+import React, { useState, Suspense, useEffect, useRef, useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import {
   PerformanceMonitor,
@@ -51,6 +51,90 @@ interface WorldCanvasProps {
   isDebug: boolean;
   paused?: boolean;
 }
+
+const AtmosphericHorizon: React.FC<{ quality: QualityTier }> = ({ quality }) => {
+  const { skyMat, groundMat } = useMemo(() => {
+    const ink = new THREE.Color(PALETTE.ink);
+    const sMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+      uniforms: {
+        uHorizon: { value: ink },
+        uTwilight: { value: new THREE.Color('#111829') },
+        uZenith: { value: new THREE.Color('#04060a') },
+      },
+      vertexShader: /* glsl */ `
+        varying vec3 vLocalPos;
+        void main() {
+          vLocalPos = position;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uHorizon;
+        uniform vec3 uTwilight;
+        uniform vec3 uZenith;
+        varying vec3 vLocalPos;
+        void main() {
+          float h = normalize(vLocalPos).y;
+          float band = smoothstep(-0.04, 0.14, h) * (1.0 - smoothstep(0.14, 0.52, h));
+          vec3 col = mix(uHorizon, uZenith, smoothstep(0.0, 0.65, max(h, 0.0)));
+          col = mix(col, uTwilight, band * 0.72);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+
+    const gMat = new THREE.ShaderMaterial({
+      fog: false,
+      uniforms: {
+        uCore: { value: new THREE.Color('#07090e') },
+        uEdge: { value: ink },
+      },
+      vertexShader: /* glsl */ `
+        varying vec3 vW;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vW = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uCore;
+        uniform vec3 uEdge;
+        varying vec3 vW;
+        void main() {
+          float dist = length(vW.xz - vec2(4.0, -34.0));
+          float fade = smoothstep(26.0, 118.0, dist);
+          gl_FragColor = vec4(mix(uCore, uEdge, fade), 1.0);
+        }
+      `,
+    });
+
+    return { skyMat: sMat, groundMat: gMat };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      skyMat.dispose();
+      groundMat.dispose();
+    };
+  }, [skyMat, groundMat]);
+
+  return (
+    <group>
+      {quality !== 'low' && (
+        <mesh position={[0, 0, -32]} material={skyMat}>
+          <sphereGeometry args={[175, 24, 14]} />
+        </mesh>
+      )}
+      <mesh position={[0, -0.07, -36]} rotation={[-Math.PI / 2, 0, 0]} material={groundMat}>
+        <planeGeometry args={[280, 240]} />
+      </mesh>
+    </group>
+  );
+};
 
 export const WorldCanvas: React.FC<WorldCanvasProps> = ({
   finish,
@@ -192,11 +276,8 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
         </Environment>
 
         <Suspense fallback={null}>
-          {/* Seamless Deep Obsidian Sub-Floor Skirt preventing sharp ground cutoff on aerial zoom */}
-          <mesh position={[0, -0.06, -54]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-            <planeGeometry args={[240, 160]} />
-            <meshStandardMaterial color={PALETTE.ink} roughness={0.9} metalness={0.1} />
-          </mesh>
+          {/* Smooth Twilight Sky Dome + Seamless Radial Obsidian Horizon Floor */}
+          <AtmosphericHorizon quality={quality} />
           {/* Architectural Hall Horizon Rails bridging Entry Threshold to Soundstage (z=+16..-18) */}
           {[-3.4, 3.4].map((xRail, idx) => (
             <mesh key={`spine-rail-${idx}`} position={[xRail, 0.012, -1]}>

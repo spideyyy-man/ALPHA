@@ -227,15 +227,13 @@ export const Exhibition: React.FC<ExhibitionProps> = ({
             }}
             position={[px, 0, pz]}
           >
-            {/* Two-Tier Architectural Pedestal */}
+            {/* Two-Tier Architectural Pedestal (solid opaque geometry prevents far-side glyph z-bleed) */}
             <mesh position={[0, 0.11, 0]} receiveShadow>
               <cylinderGeometry args={[1.08, 1.14, 0.22, 32]} />
               <meshStandardMaterial
-                color={PALETTE.ink2}
+                color={matches ? (isActive ? PALETTE.ink2 : '#0d1016') : '#090b10'}
                 metalness={0.8}
                 roughness={0.28}
-                opacity={matches ? (isActive ? 1 : 0.72) : 0.35}
-                transparent={!matches || !isActive}
               />
             </mesh>
             <mesh
@@ -247,11 +245,9 @@ export const Exhibition: React.FC<ExhibitionProps> = ({
             >
               <cylinderGeometry args={[0.9, 0.98, 0.9, 32]} />
               <meshStandardMaterial
-                color={PALETTE.graphite}
+                color={matches ? (isActive ? PALETTE.graphite : '#13161e') : '#0b0d12'}
                 metalness={0.78}
                 roughness={0.28}
-                opacity={matches ? (isActive ? 1 : 0.72) : 0.35}
-                transparent={!matches || !isActive}
               />
             </mesh>
 
@@ -317,13 +313,13 @@ export const Exhibition: React.FC<ExhibitionProps> = ({
               )}
             </group>
 
-            {/* Museum Plaque Nameplate on Pedestal Front Apron */}
+            {/* Museum Plaque Nameplate on Pedestal Front Apron (active plinth only to eliminate rear glyph bleed) */}
             <group position={[0, 0.65, 0]} rotation={[0, rotY, 0]}>
               <WorldText
                 position={[0, 0, 0.99]}
                 fontSize={0.115}
                 color={PALETTE.bone}
-                opacity={matches ? (isActive ? 1 : 0.45) : 0.2}
+                opacity={matches && (isActive || isHovered) ? 1 : 0}
               >
                 {`${product.name.toUpperCase()}\n$${product.price}`}
               </WorldText>

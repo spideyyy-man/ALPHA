@@ -32,7 +32,7 @@ export const SilenceOverlay: React.FC<SilenceOverlayProps> = ({
 
         <h1 className="text-[#f1ece2]">
           <span data-split className="block display-xl">
-            Sound begins
+            Sound begins{' '}
           </span>
           <span
             data-split

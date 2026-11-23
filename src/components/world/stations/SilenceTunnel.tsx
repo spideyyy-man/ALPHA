@@ -144,7 +144,9 @@ export const SilenceTunnel: React.FC<SilenceTunnelProps> = ({ quality }) => {
             : 0.0;
 
           float thresholdWash = exp(-abs(vW.z - 20.5) * 0.14) * exp(-abs(vW.x) * 0.24) * 0.28;
-          float horizonShadow = smoothstep(48.0, 26.0, vW.z);
+          float horizonShadow = smoothstep(48.0, 26.0, vW.z)
+            * smoothstep(16.0, 11.5, abs(vW.x))
+            * smoothstep(2.0, 7.0, vW.z);
 
           vec3 col = uInk
             + uCobalt * mirrorRail
@@ -152,7 +154,7 @@ export const SilenceTunnel: React.FC<SilenceTunnelProps> = ({ quality }) => {
             + mix(uCobalt, uSodium, 0.72) * (scrollRipple * 0.62 + clickWave * 0.5)
             + uSodium * thresholdWash * (0.28 + 0.72 * uRipple);
 
-          gl_FragColor = vec4(col * (0.48 + 0.52 * horizonShadow), 1.0);
+          gl_FragColor = vec4(mix(vec3(0.043, 0.055, 0.075), col * (0.48 + 0.52 * horizonShadow), horizonShadow), 1.0);
         }
       `,
     });
@@ -340,14 +342,14 @@ export const SilenceTunnel: React.FC<SilenceTunnelProps> = ({ quality }) => {
         />
       </mesh>
 
-      {/* Foreground Asymmetric Parallax Acoustic Baffle (grazed by camera at p=0.045) */}
-      <mesh position={[-2.15, 2.0, 35.6]} rotation={[0, 0.14, 0]}>
+      {/* Foreground Asymmetric Parallax Acoustic Baffle (clear of 1440x900 hero typography, grazed at p=0.045) */}
+      <mesh position={[-3.05, 2.0, 35.6]} rotation={[0, 0.14, 0]}>
         <boxGeometry args={[0.22, 4.2, 1.35]} />
         <meshStandardMaterial color="#10141c" metalness={0.62} roughness={0.38} />
       </mesh>
-      <mesh position={[-2.04, 2.0, 35.6]}>
-        <boxGeometry args={[0.03, 3.6, 0.04]} />
-        <meshStandardMaterial color={PALETTE.sodium} emissive={PALETTE.sodium} emissiveIntensity={0.45} />
+      <mesh position={[-2.93, 2.0, 35.6]}>
+        <boxGeometry args={[0.025, 3.6, 0.04]} />
+        <meshStandardMaterial color={PALETTE.sodium} emissive={PALETTE.sodium} emissiveIntensity={0.35} />
       </mesh>
 
       {/* Paired Acoustic Alignment Piers + Subsurface Reflection Counterparts (A. Perception) */}

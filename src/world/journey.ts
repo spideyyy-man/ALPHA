@@ -180,10 +180,13 @@ export function getCameraPose(
       out.target.x *= 0.18;
       out.target.y -= 0.55;
     } else if (p >= 0.9 && p <= 0.98) {
-      out.target.x *= 0.12;
-      out.target.y -= 0.45;
+      // Shift mobile Studio camera slightly forward & toward center so speaker drivers sit 3/4 front-facing above bottom drawer
+      out.pos.x = THREE.MathUtils.lerp(out.pos.x, 1.35, 0.55);
+      out.pos.z = Math.max(-64.2, out.pos.z + 0.6);
+      out.target.x *= 0.08;
+      out.target.y -= 0.62;
     }
-    _tmpVec.copy(out.pos).sub(out.target).multiplyScalar(1.35);
+    _tmpVec.copy(out.pos).sub(out.target).multiplyScalar(1.32);
     out.pos.copy(out.target).add(_tmpVec);
     out.fov += 6;
   }

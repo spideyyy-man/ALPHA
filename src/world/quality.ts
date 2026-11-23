@@ -13,14 +13,14 @@ export const QUALITY_PRESETS: Record<QualityTier, QualityPreset> = {
     dpr: 1.5,
     wedgesStep: 0.75,
     dust: 3000,
-    terrainSegments: 128,
+    terrainSegments: 144,
     reflector: true,
   },
   medium: {
     dpr: 1.25,
     wedgesStep: 0.85,
     dust: 1800,
-    terrainSegments: 80,
+    terrainSegments: 112,
     reflector: false,
   },
   low: {
