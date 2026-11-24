@@ -202,46 +202,43 @@ class AcousticEngine {
     let kickAmt = 0.24;
 
     if (stationId === 'silence') {
-      if (progress < 0.07) {
-        moodKey = 'silence-perception';
+      if (progress < 0.075) {
+        moodKey = 'silence-home';
         fA = 65.41; fB = 98.0; fC = 196.0;
-        cutoff = 200; bpm = 72; kickAmt = 0.08;
+        cutoff = 210; bpm = 72; kickAmt = 0.08;
       } else {
         moodKey = 'silence-unfold';
         fA = 65.41; fB = 110.0; fC = 220.0; // open major ninth color
         cutoff = 360; bpm = 84; kickAmt = 0.2;
       }
     } else if (stationId === 'monolith') {
-      fA = 73.42; fB = 110.0; fC = 220.0; // D2 - A2
-      cutoff = 420; bpm = 92; kickAmt = 0.34;
-    } else if (stationId === 'inside') {
-      fA = 82.41; fB = 123.47; fC = 246.94; // E2 - B2
-      cutoff = 520; bpm = 96; kickAmt = 0.28;
-    } else if (stationId === 'field') {
-      fA = 58.27; fB = 87.31; fC = 174.61; // Bb1 - F2 deep organic sub
-      cutoff = 340; bpm = 86; kickAmt = 0.42;
+      fA = 73.42; fB = 110.0; fC = 220.0; // D2 - A2 flagship weight
+      cutoff = 430; bpm = 92; kickAmt = 0.34;
     } else if (stationId === 'worlds') {
-      if (progress < 0.59) {
+      if (progress < 0.38) {
         moodKey = 'world-explorer';
-        fA = 87.31; fB = 130.81; fC = 261.63; // F2 - C3
+        fA = 87.31; fB = 130.81; fC = 261.63; // F2 - C3 coastal open air
         cutoff = 460; bpm = 94; kickAmt = 0.26;
-      } else if (progress < 0.65) {
+      } else if (progress < 0.46) {
         moodKey = 'world-creator';
-        fA = 77.78; fB = 116.54; fC = 233.08; // Eb2 - Bb2 jazz warmth
+        fA = 77.78; fB = 116.54; fC = 233.08; // Eb2 - Bb2 jazz vinyl warmth
         cutoff = 520; bpm = 82; kickAmt = 0.22;
-      } else if (progress < 0.71) {
+      } else if (progress < 0.54) {
         moodKey = 'world-social';
-        fA = 98.0; fB = 146.83; fC = 293.66; // G2 - D3 energy
-        cutoff = 680; bpm = 108; kickAmt = 0.46;
+        fA = 98.0; fB = 146.83; fC = 293.66; // G2 - D3 rooftop energy
+        cutoff = 680; bpm = 108; kickAmt = 0.44;
       } else {
         moodKey = 'world-sanctuary';
         fA = 65.41; fB = 98.0; fC = 196.0; // Deep cinema C2
         cutoff = 320; bpm = 76; kickAmt = 0.36;
       }
+    } else if (stationId === 'exhibition') {
+      fA = 69.3; fB = 103.83; fC = 207.65; // Sound Plaza museum poise
+      cutoff = 410; bpm = 88; kickAmt = 0.22;
     } else {
-      // Sound Plaza & Studio resolution
-      fA = 69.3; fB = 103.83; fC = 207.65;
-      cutoff = 400; bpm = 88; kickAmt = 0.22;
+      // Studio resolution
+      fA = 73.42; fB = 110.0; fC = 246.94;
+      cutoff = 440; bpm = 84; kickAmt = 0.18;
     }
 
     if (moodKey === this.lastMoodKey) return;

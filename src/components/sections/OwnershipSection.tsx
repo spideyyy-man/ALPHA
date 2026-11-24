@@ -12,7 +12,7 @@ import {
 import { acousticEngine } from '../../utils/audioEngine';
 
 interface OwnershipSectionProps {
-  onOpenCart: () => void;
+  onGoToStudio: () => void;
 }
 
 const SUPPORT_PILLARS = [
@@ -90,7 +90,7 @@ const FAQ_ITEMS = [
 ];
 
 export const OwnershipSection: React.FC<OwnershipSectionProps> = ({
-  onOpenCart,
+  onGoToStudio,
 }) => {
   const [activePillar, setActivePillar] = useState<string>('warranty');
   const [openFaqIndex, setOpenFaqIndex] = useState<number>(0);
@@ -137,10 +137,10 @@ export const OwnershipSection: React.FC<OwnershipSectionProps> = ({
 
           <button
             type="button"
-            onClick={onOpenCart}
+            onClick={onGoToStudio}
             className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#f1ece2] text-[#0b0e13] hover:bg-[#f2a33a] mono-label text-xs font-medium transition-colors self-start lg:self-auto cursor-pointer"
           >
-            <span>Review Shopping Bag</span>
+            <span>Open Bespoke Studio</span>
             <ArrowUpRight className="w-4 h-4" />
           </button>
         </div>

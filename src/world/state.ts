@@ -1,5 +1,4 @@
-import * as THREE from 'three';
-import type { StationId } from './journey';
+import type { StationId, StudioViewPreset } from './journey';
 import { getInitialQualityTier, QualityTier } from './quality';
 
 const initialMobile =
@@ -15,6 +14,10 @@ export const world = {
     active: false,
     index: -1,
     blend: 0,
+    cutaway: false,
+  },
+  studio: {
+    view: 'hero' as StudioViewPreset,
   },
   audio: {
     enabled: false,
@@ -24,11 +27,6 @@ export const world = {
     treble: 0,
     kickAge: 1,
   },
-  field: {
-    srcB: new THREE.Vector2(8, -30),
-    pan: 0,
-  },
-  explosionOverride: null as number | null,
   frequency: 2.4,
   debug: {
     fps: 60,

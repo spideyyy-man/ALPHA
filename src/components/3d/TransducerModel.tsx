@@ -831,6 +831,43 @@ export const TransducerModel: React.FC<TransducerModelProps> = ({
               roughness={0.12}
             />
           </mesh>
+
+          {/* Precision Rear Transducer Motor Assembly (Cast Basket Struts, Copper Coil & Neodymium Magnet) */}
+          <group position={[0, 0, -0.14]}>
+            {[0, 1, 2, 3, 4, 5].map((si) => {
+              const ang = (si / 6) * Math.PI * 2;
+              return (
+                <mesh
+                  key={`strut-${si}`}
+                  position={[Math.cos(ang) * 0.34, Math.sin(ang) * 0.34, -0.1]}
+                  rotation={[0, 0, ang]}
+                >
+                  <boxGeometry args={[0.32, 0.042, 0.24]} />
+                  <meshStandardMaterial color="#2a2e36" metalness={0.88} roughness={0.28} />
+                </mesh>
+              );
+            })}
+            {/* Wound Copper Voice Coil Former */}
+            <mesh position={[0, 0, -0.14]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.145, 0.145, 0.16, 28]} />
+              <meshStandardMaterial color="#c87436" metalness={0.92} roughness={0.22} />
+            </mesh>
+            {/* Vented Chrome Front Pole Plate */}
+            <mesh position={[0, 0, -0.22]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.25, 0.25, 0.035, 32]} />
+              <meshStandardMaterial color="#9da4b0" metalness={0.94} roughness={0.18} />
+            </mesh>
+            {/* Stacked Neodymium Magnet Core */}
+            <mesh position={[0, 0, -0.29]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.23, 0.23, 0.11, 32]} />
+              <meshStandardMaterial color="#1d2028" metalness={0.78} roughness={0.34} />
+            </mesh>
+            {/* Rear Machined Pole Cap */}
+            <mesh position={[0, 0, -0.36]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.21, 0.24, 0.035, 32]} />
+              <meshStandardMaterial color="#8f96a2" metalness={0.94} roughness={0.2} />
+            </mesh>
+          </group>
         </group>
 
         {/* Upper Coaxial Waveguide Horn OR Second Woofer (Party / Portable / Soundbar) */}
@@ -983,33 +1020,100 @@ export const TransducerModel: React.FC<TransducerModelProps> = ({
       </group>
 
       {/* ================================================================= */}
-      {/* 5. CLASS-D DSP AMP, HEATSINK FINS & REAR I/O PORT PLATE (core)    */}
+      {/* 5. CLASS-D DSP PCB, CAPACITORS, TOROIDS, CELLS & HEATSINK (core)  */}
       {/* ================================================================= */}
       <group ref={coreGroupRef} onClick={handlePointerClick('core')}>
-        <mesh position={[0, 0, -0.15]}>
+        {/* Matte-Black Multi-Layer Acoustic DSP PCB Substrate */}
+        <mesh position={[0, 0, -0.14]}>
           <boxGeometry
-            args={[bodyArgs[0] * 0.64, bodyArgs[1] * 0.62, 0.24]}
+            args={[bodyArgs[0] * 0.66, bodyArgs[1] * 0.64, 0.045]}
           />
-          <meshPhysicalMaterial
-            color={finishCfg.coilColor}
-            metalness={0.92}
-            roughness={0.22}
-            clearcoat={0.28}
-            clearcoatRoughness={0.24}
-            envMapIntensity={1.6}
+          <meshStandardMaterial
+            color="#11161e"
+            metalness={0.35}
+            roughness={0.55}
             emissive={finishCfg.ringColor}
-            emissiveIntensity={0.2 + getEmissiveBoost('core') * 0.95}
+            emissiveIntensity={getEmissiveBoost('core') * 0.4}
           />
         </mesh>
 
-        {/* Rear Extruded Heatsink Fins */}
-        {[-0.36, -0.24, -0.12, 0, 0.12, 0.24, 0.36].map((xPos, idx) => (
+        {/* Machined Aluminum EMI Shield Frame Perimeter */}
+        <mesh position={[0, 0, -0.19]}>
+          <boxGeometry
+            args={[bodyArgs[0] * 0.62, bodyArgs[1] * 0.6, 0.06]}
+          />
+          <meshStandardMaterial
+            color="#2b303a"
+            metalness={0.9}
+            roughness={0.24}
+            normalMap={brushedNormal}
+          />
+        </mesh>
+
+        {/* Gold PCB Signal Bus Traces */}
+        {[-0.22, 0, 0.22].map((tx, i) => (
+          <mesh key={`trace-${i}`} position={[tx, 0.08, -0.114]}>
+            <boxGeometry args={[0.018, bodyArgs[1] * 0.44, 0.006]} />
+            <meshStandardMaterial color="#d4a359" metalness={0.96} roughness={0.18} />
+          </mesh>
+        ))}
+
+        {/* Central ARM / Class-D DSP Silicon Package + Brushed Heat Spreader */}
+        <group position={[0, 0.22, -0.095]}>
+          <mesh>
+            <boxGeometry args={[0.32, 0.32, 0.036]} />
+            <meshStandardMaterial color="#181b22" metalness={0.45} roughness={0.4} />
+          </mesh>
+          <mesh position={[0, 0, 0.022]}>
+            <boxGeometry args={[0.24, 0.24, 0.014]} />
+            <meshStandardMaterial color="#b4bac4" metalness={0.95} roughness={0.16} />
+          </mesh>
+        </group>
+
+        {/* 6 Brushed-Aluminum Electrolytic Filter Capacitors */}
+        {[-0.32, -0.19, -0.06, 0.06, 0.19, 0.32].map((cx, ci) => (
+          <group key={`cap-${ci}`} position={[cx, -0.06, -0.075]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.044, 0.044, 0.09, 18]} />
+              <meshStandardMaterial color="#1b2029" metalness={0.78} roughness={0.28} />
+            </mesh>
+            <mesh position={[0, 0, 0.047]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.038, 0.038, 0.008, 18]} />
+              <meshStandardMaterial color="#cfd4dc" metalness={0.96} roughness={0.14} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Dual Copper-Wound Toroidal Class-D Output Inductors */}
+        {[-0.24, 0.24].map((ix, ii) => (
+          <mesh key={`toroid-${ii}`} position={[ix, 0.22, -0.08]}>
+            <torusGeometry args={[0.075, 0.026, 12, 24]} />
+            <meshStandardMaterial color="#c97834" metalness={0.92} roughness={0.22} />
+          </mesh>
+        ))}
+
+        {/* High-Density Dual Cylindrical Lithium Cell Array */}
+        {[-0.18, 0.18].map((bx, bi) => (
+          <group key={`cell-${bi}`} position={[bx, -0.34, -0.14]}>
+            <mesh rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.085, 0.085, 0.28, 22]} />
+              <meshStandardMaterial color="#2c394b" metalness={0.62} roughness={0.32} />
+            </mesh>
+            <mesh position={[0.145, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.055, 0.055, 0.016, 16]} />
+              <meshStandardMaterial color="#d4a359" metalness={0.96} roughness={0.18} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Rear Extruded CNC Heatsink Fins */}
+        {[-0.4, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4].map((xPos, idx) => (
           <mesh key={idx} position={[xPos, 0, -bodyArgs[2] / 2 - 0.015]}>
-            <boxGeometry args={[0.025, bodyArgs[1] * 0.56, 0.075]} />
+            <boxGeometry args={[0.022, bodyArgs[1] * 0.58, 0.085]} />
             <meshStandardMaterial
-              color="#22252b"
+              color="#232730"
               metalness={0.92}
-              roughness={0.24}
+              roughness={0.22}
             />
           </mesh>
         ))}

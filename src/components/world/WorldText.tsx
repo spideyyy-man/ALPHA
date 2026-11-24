@@ -12,6 +12,7 @@ interface WorldTextProps {
   anchorX?: 'left' | 'center' | 'right';
   anchorY?: 'top' | 'middle' | 'bottom';
   letterSpacing?: number;
+  lineHeight?: number;
   maxWidth?: number;
   opacity?: number;
 }
@@ -24,7 +25,8 @@ export const WorldText: React.FC<WorldTextProps> = ({
   color = PALETTE.bone,
   anchorX = 'center',
   anchorY = 'middle',
-  letterSpacing = -0.02,
+  letterSpacing = 0.04,
+  lineHeight = 1.32,
   maxWidth,
   opacity = 1,
 }) => {
@@ -43,7 +45,7 @@ export const WorldText: React.FC<WorldTextProps> = ({
         letterSpacing={letterSpacing}
         maxWidth={maxWidth}
         textAlign="center"
-        lineHeight={1.25}
+        lineHeight={lineHeight}
         material-fog={true}
         material-side={THREE.FrontSide}
         material-transparent={opacity < 1}

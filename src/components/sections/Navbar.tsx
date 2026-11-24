@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  ShoppingBag,
   Heart,
   Scale,
   Volume2,
@@ -12,7 +11,6 @@ import {
   X,
 } from 'lucide-react';
 import { STATIONS, StationId } from '../../world/journey';
-import { HardwareSubsystem } from '../../types';
 
 interface NavbarProps {
   station: StationId;
@@ -22,14 +20,10 @@ interface NavbarProps {
   onToggleSound: () => void;
   isFallback2D: boolean;
   onToggleFallback: () => void;
-  cartCount: number;
-  onOpenCart: () => void;
   wishlistCount: number;
   onOpenWishlist: () => void;
   compareCount: number;
   onOpenCompare: () => void;
-  activeSubsystem: HardwareSubsystem;
-  onResetSubsystem: () => void;
   onNavigateStation: (id: StationId) => void;
 }
 
@@ -41,21 +35,17 @@ export const Navbar: React.FC<NavbarProps> = ({
   onToggleSound,
   isFallback2D,
   onToggleFallback,
-  cartCount,
-  onOpenCart,
   wishlistCount,
   onOpenWishlist,
   compareCount,
   onOpenCompare,
-  activeSubsystem,
-  onResetSubsystem,
   onNavigateStation,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-40 px-4 sm:px-6 lg:px-10 py-3.5 pointer-events-none bg-gradient-to-b from-[#0b0e13]/92 via-[#0b0e13]/65 to-transparent">
+      <header className="fixed top-0 left-0 right-0 z-40 px-4 sm:px-6 lg:px-10 py-3.5 pointer-events-none bg-gradient-to-b from-[#0b0e13]/92 via-[#0b0e13]/62 to-transparent">
         <div className="max-w-[1600px] mx-auto flex items-center justify-between gap-3">
           {/* Brand Mark */}
           <button
@@ -64,12 +54,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="pointer-events-auto flex items-center gap-2.5 group cursor-pointer"
           >
             <span className="w-2.5 h-2.5 rounded-full bg-[#f2a33a] shadow-[0_0_12px_rgba(242,163,58,0.85)]" />
-            <span className="font-bold tracking-[-0.03em] text-base sm:text-lg text-[#f1ece2]">
+            <span className="font-display font-bold tracking-[-0.03em] text-base sm:text-lg text-[#f1ece2]">
               ALPHA
             </span>
           </button>
 
-          {/* Center Station Rail (Desktop) */}
+          {/* Center 5-Act Station Rail (Desktop) */}
           <nav
             aria-label="World Stations"
             className="pointer-events-auto hidden lg:flex items-center gap-0.5 px-2 py-1.5 rounded-full glass-panel relative isolate shrink-0"
@@ -82,7 +72,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   type="button"
                   data-testid={`nav-station-${st.id}`}
                   onClick={() => onNavigateStation(st.id)}
-                  className={`relative px-2.5 py-1.5 rounded-full mono-label text-[10px] whitespace-nowrap transition-colors duration-150 cursor-pointer ${
+                  className={`relative px-3 py-1.5 rounded-full mono-label text-[10px] whitespace-nowrap transition-colors duration-150 cursor-pointer ${
                     active
                       ? 'bg-[#f1ece2] text-[#0b0e13] font-semibold shadow-sm'
                       : 'bg-transparent text-[#f1ece2]/75 hover:text-[#f1ece2]'
@@ -94,25 +84,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             })}
           </nav>
 
-          {/* Right Controls */}
+          {/* Right Controls (No Shopping Bag UI) */}
           <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
-            {activeSubsystem !== 'all' && (
-              <button
-                type="button"
-                onClick={onResetSubsystem}
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#f2a33a]/20 border border-[#f2a33a]/60 mono-label text-[10px] text-[#f2a33a] cursor-pointer"
-              >
-                <span>RESET PART</span>
-                <X className="w-3 h-3" />
-              </button>
-            )}
-
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={onToggleSound}
                 aria-pressed={soundEnabled}
-                aria-label={soundEnabled ? 'Mute Acoustic Engine' : 'Enable Acoustic Engine'}
+                aria-label={
+                  soundEnabled
+                    ? 'Mute Acoustic Engine'
+                    : 'Enable Acoustic Engine'
+                }
                 data-testid="nav-sound-btn"
                 className={`p-2 rounded-full border transition-colors cursor-pointer ${
                   soundEnabled
@@ -176,25 +159,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               data-testid="nav-wishlist-btn"
               onClick={onOpenWishlist}
-              aria-label="Open Wishlist"
+              aria-label="Open Saved Systems"
               className="relative inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full glass-panel text-[#f1ece2]/80 hover:text-[#f1ece2] cursor-pointer"
             >
               <Heart className="w-3.5 h-3.5" />
-              <span data-testid="wishlist-count" className="mono-label text-[10px]">
+              <span
+                data-testid="wishlist-count"
+                className="mono-label text-[10px]"
+              >
                 {wishlistCount}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="nav-cart-btn"
-              onClick={onOpenCart}
-              aria-label="Open Shopping Bag"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f1ece2] text-[#0b0e13] hover:bg-[#f2a33a] transition-colors cursor-pointer"
-            >
-              <ShoppingBag className="w-3.5 h-3.5" />
-              <span data-testid="cart-count" className="mono-label text-[10px] font-medium">
-                {cartCount}
               </span>
             </button>
 
@@ -229,9 +202,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="fixed inset-0 z-50 bg-[#0b0e13]/96 flex flex-col justify-between p-6"
           >
             <div className="flex items-center justify-between">
-              <span className="mono-label text-[#f2a33a]">
-                ALPHA STUDIO
-              </span>
+              <span className="mono-label text-[#f2a33a]">ALPHA STUDIO</span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
@@ -258,6 +229,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                     }`}
                   >
                     <span className="display-l text-3xl">{st.label}</span>
+                    <span className="mono-label text-xs opacity-50">
+                      {st.code}
+                    </span>
                   </button>
                 );
               })}

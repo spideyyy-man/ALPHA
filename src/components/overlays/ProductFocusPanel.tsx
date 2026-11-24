@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  X,
+  ArrowLeft,
   Heart,
   Scale,
   Sliders,
@@ -9,6 +9,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Check,
+  Layers,
+  RotateCcw,
 } from 'lucide-react';
 import { ProductItem, MaterialFinish } from '../../types';
 import { ALPHA_PRODUCTS, FINISH_CONFIGS } from '../../data/productData';
@@ -17,12 +19,14 @@ import { MagneticButton } from '../ui/MagneticButton';
 interface ProductFocusPanelProps {
   product: ProductItem | null;
   focusFinish: MaterialFinish;
+  focusCutaway: boolean;
   onChangeFinish: (finish: MaterialFinish) => void;
+  onToggleCutaway: () => void;
+  onResetRotation: () => void;
   isWishlisted: boolean;
   isCompared: boolean;
   onToggleWishlist: (id: string) => void;
   onToggleCompare: (id: string) => void;
-  onAddToCart: (product: ProductItem, finish: MaterialFinish) => void;
   onOpenFullSpecs: (product: ProductItem) => void;
   onConfigureInAtelier: (product: ProductItem, finish: MaterialFinish) => void;
   onCycleProduct: (delta: number) => void;
@@ -49,12 +53,14 @@ function getFieldImage(productId: string): string {
 export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
   product,
   focusFinish,
+  focusCutaway,
   onChangeFinish,
+  onToggleCutaway,
+  onResetRotation,
   isWishlisted,
   isCompared,
   onToggleWishlist,
   onToggleCompare,
-  onAddToCart,
   onOpenFullSpecs,
   onConfigureInAtelier,
   onCycleProduct,
@@ -67,6 +73,7 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
         onClose();
       } else if (e.key === 'ArrowLeft') {
         onCycleProduct(-1);
@@ -89,242 +96,284 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
   return (
     <AnimatePresence>
       {product && (
-        <motion.aside
-          key="focus-panel"
-          data-testid="focus-panel"
-          data-lenis-prevent
-          initial={{ opacity: 0, x: 40, y: 20 }}
-          animate={{ opacity: 1, x: 0, y: 0 }}
-          exit={{ opacity: 0, x: 40, y: 20 }}
-          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed z-40 bottom-0 left-0 right-0 h-[62vh] md:h-auto md:top-16 md:bottom-4 md:left-auto md:right-4 md:w-[40vw] md:max-w-[540px] glass-panel rounded-t-3xl md:rounded-3xl overflow-y-auto p-5 sm:p-7 flex flex-col gap-5"
-        >
-          {/* Header Row */}
-          <div className="flex items-start justify-between gap-4 border-b border-[#f1ece2]/10 pb-4">
-            <div>
-              <div className="mono-label text-[10px] text-[#f2a33a]">
-                {`${String(idx + 1).padStart(2, '0')} / 08 · ${product.categoryLabel}`}
+        <>
+          {/* Persistent, Unmistakable Top-Left Return Control (Desktop & Mobile — Never Trapped) */}
+          <motion.div
+            key="focus-back-bar"
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            className="fixed z-50 top-20 left-4 sm:left-8 flex flex-wrap items-center gap-2 pointer-events-auto"
+          >
+            <button
+              type="button"
+              data-testid="focus-back-collection"
+              onClick={onClose}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#f1ece2] text-[#0b0e13] hover:bg-[#f2a33a] shadow-[0_12px_32px_rgba(0,0,0,0.6)] mono-label text-[10px] font-semibold transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Collection</span>
+              <span className="hidden sm:inline opacity-55 ml-1">ESC</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="focus-cutaway-btn"
+              aria-pressed={focusCutaway}
+              onClick={onToggleCutaway}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full border mono-label text-[10px] transition-colors cursor-pointer ${
+                focusCutaway
+                  ? 'bg-[#f2a33a]/20 border-[#f2a33a] text-[#f2a33a]'
+                  : 'glass-panel text-[#f1ece2]/85 hover:border-[#f2a33a]/60'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>{focusCutaway ? 'Assembled View' : 'Internal Cutaway'}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="focus-reset-angle"
+              onClick={onResetRotation}
+              aria-label="Reset 3D Angle"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2.5 rounded-full glass-panel mono-label text-[10px] text-[#f1ece2]/75 hover:text-[#f1ece2] cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset View</span>
+            </button>
+          </motion.div>
+
+          {/* Subtle Bottom-Left Drag Prompt over Open 3D Stage (Desktop) */}
+          <motion.div
+            key="focus-drag-hint"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="hidden md:flex fixed z-30 bottom-6 left-8 items-center gap-2 px-3.5 py-1.5 rounded-full glass-panel mono-label text-[10px] text-[#f1ece2]/65 pointer-events-none"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-[#f2a33a]" />
+            <span>DRAG 3D STAGE TO ROTATE · ← / → SWITCH PRODUCT</span>
+          </motion.div>
+
+          {/* Editorial Inspection Drawer */}
+          <motion.aside
+            key="focus-panel"
+            data-testid="focus-panel"
+            data-lenis-prevent
+            initial={{ opacity: 0, x: 40, y: 20 }}
+            animate={{ opacity: 1, x: 0, y: 0 }}
+            exit={{ opacity: 0, x: 40, y: 20 }}
+            transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+            className="fixed z-40 bottom-0 left-0 right-0 h-[56vh] md:h-auto md:top-20 md:bottom-5 md:left-auto md:right-6 md:w-[38vw] md:max-w-[490px] glass-panel rounded-t-3xl md:rounded-3xl overflow-y-auto no-scrollbar p-5 sm:p-6 flex flex-col gap-5 pointer-events-auto"
+          >
+            {/* Header Row */}
+            <div className="flex items-start justify-between gap-3 border-b border-[#f1ece2]/10 pb-4">
+              <div className="min-w-0">
+                <div className="mono-label text-[10px] text-[#f2a33a]">
+                  {`${String(idx + 1).padStart(2, '0')} / 08 · ${product.categoryLabel}`}
+                </div>
+                <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#f1ece2] tracking-[-0.02em] mt-1">
+                  {product.name}
+                </h3>
+                <p className="text-xs sm:text-sm text-[#f1ece2]/68 mt-1 leading-relaxed">
+                  {product.tagline}
+                </p>
               </div>
-              <h3 className="text-2xl sm:text-3xl font-bold text-[#f1ece2] mt-1">
-                {product.name}
-              </h3>
-              <p className="text-sm text-[#f1ece2]/65 mt-1">
-                {product.tagline}
-              </p>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  data-testid="focus-prev"
+                  aria-label="Previous Speaker"
+                  onClick={() => onCycleProduct(-1)}
+                  className="p-2 rounded-full border border-[#f1ece2]/15 text-[#f1ece2]/80 hover:border-[#f2a33a] cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  data-testid="focus-next"
+                  aria-label="Next Speaker"
+                  onClick={() => onCycleProduct(1)}
+                  className="p-2 rounded-full border border-[#f1ece2]/15 text-[#f1ece2]/80 hover:border-[#f2a33a] cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                aria-label="Previous Speaker"
-                onClick={() => onCycleProduct(-1)}
-                className="p-2 rounded-full border border-[#f1ece2]/15 text-[#f1ece2]/80 hover:border-[#f2a33a] cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                aria-label="Next Speaker"
-                onClick={() => onCycleProduct(1)}
-                className="p-2 rounded-full border border-[#f1ece2]/15 text-[#f1ece2]/80 hover:border-[#f2a33a] cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                data-testid="focus-close"
-                aria-label="Close Focus Panel"
-                onClick={onClose}
-                className="p-2 rounded-full border border-[#f1ece2]/20 text-[#f1ece2] hover:bg-[#f1ece2] hover:text-[#0b0e13] transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Price & Availability */}
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div className="flex items-baseline gap-2.5">
-              <span className="text-3xl font-bold text-[#f1ece2]">
-                ${product.price}
-              </span>
-              {product.compareAtPrice && (
-                <span className="mono-label text-xs text-[#f1ece2]/40 line-through">
-                  ${product.compareAtPrice}
+            {/* Price & Availability */}
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="flex items-baseline gap-2.5">
+                <span className="font-display text-3xl font-bold text-[#f1ece2]">
+                  ${product.price}
                 </span>
-              )}
+                {product.compareAtPrice && (
+                  <span className="mono-label text-xs text-[#f1ece2]/40 line-through">
+                    ${product.compareAtPrice}
+                  </span>
+                )}
+              </div>
+              <span className="mono-label text-[10px] text-[#34d399]">
+                SKU · {product.sku}
+              </span>
             </div>
-            <span className="mono-label text-[10px] text-[#34d399]">
-              In stock — demo store, ships in 2–4 days
-            </span>
-          </div>
 
-          {/* Live 3D Finish Swatches */}
-          <div className="space-y-2">
-            <div className="mono-label text-[10px] text-[#f1ece2]/55">
-              FINISH (LIVE ON 3D MODEL)
+            {/* Live 3D Finish Swatches */}
+            <div className="space-y-2">
+              <div className="mono-label text-[10px] text-[#f1ece2]/55">
+                ANODIZED FINISH · LIVE ON 3D MODEL
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {product.availableFinishes.map((fid) => {
+                  const cfg = FINISH_CONFIGS.find((f) => f.id === fid);
+                  if (!cfg) return null;
+                  const active = focusFinish === fid;
+                  return (
+                    <button
+                      key={fid}
+                      type="button"
+                      data-testid={`focus-finish-${fid}`}
+                      aria-pressed={active}
+                      onClick={() => onChangeFinish(fid)}
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-full border mono-label text-[10px] transition-colors cursor-pointer ${
+                        active
+                          ? 'border-[#f2a33a] bg-[#f2a33a]/15 text-[#f1ece2]'
+                          : 'border-[#f1ece2]/15 text-[#f1ece2]/70 hover:border-[#f1ece2]/40'
+                      }`}
+                    >
+                      <span
+                        className="w-3 h-3 rounded-full border border-white/25"
+                        style={{ backgroundColor: cfg.primaryColor }}
+                      />
+                      <span>{cfg.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {product.availableFinishes.map((fid) => {
-                const cfg = FINISH_CONFIGS.find((f) => f.id === fid);
-                if (!cfg) return null;
-                const active = focusFinish === fid;
-                return (
-                  <button
-                    key={fid}
-                    type="button"
-                    data-testid={`focus-finish-${fid}`}
-                    aria-pressed={active}
-                    onClick={() => onChangeFinish(fid)}
-                    className={`flex items-center gap-2 px-3 py-1.5 rounded-full border mono-label text-[10px] transition-colors cursor-pointer ${
-                      active
-                        ? 'border-[#f2a33a] bg-[#f2a33a]/15 text-[#f1ece2]'
-                        : 'border-[#f1ece2]/15 text-[#f1ece2]/70 hover:border-[#f1ece2]/40'
-                    }`}
-                  >
-                    <span
-                      className="w-3 h-3 rounded-full border border-white/25"
-                      style={{ backgroundColor: cfg.primaryColor }}
-                    />
-                    <span>{cfg.name}</span>
-                  </button>
-                );
-              })}
+
+            {/* Primary Discovery & Studio Actions (Zero Bag UI) */}
+            <div className="flex flex-wrap items-center gap-2">
+              <MagneticButton
+                variant="primary"
+                showArrow
+                onClick={() => onConfigureInAtelier(product, focusFinish)}
+                data-testid="focus-configure"
+                className="flex-1"
+              >
+                <Sliders className="w-3.5 h-3.5" />
+                <span>Configure in Studio</span>
+              </MagneticButton>
+
+              <button
+                type="button"
+                data-testid="focus-wishlist"
+                aria-label="Save Product"
+                aria-pressed={isWishlisted}
+                onClick={() => onToggleWishlist(product.id)}
+                className={`p-3 rounded-full border transition-colors cursor-pointer ${
+                  isWishlisted
+                    ? 'border-[#f2a33a] bg-[#f2a33a]/20 text-[#f2a33a]'
+                    : 'border-[#f1ece2]/20 text-[#f1ece2]/80 hover:border-[#f1ece2]/50'
+                }`}
+              >
+                <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-current' : ''}`} />
+              </button>
+
+              <button
+                type="button"
+                data-testid="focus-compare"
+                aria-label="Compare Product"
+                aria-pressed={isCompared}
+                onClick={() => onToggleCompare(product.id)}
+                className={`p-3 rounded-full border transition-colors cursor-pointer ${
+                  isCompared
+                    ? 'border-[#4a7cf0] bg-[#4a7cf0]/20 text-[#4a7cf0]'
+                    : 'border-[#f1ece2]/20 text-[#f1ece2]/80 hover:border-[#f1ece2]/50'
+                }`}
+              >
+                <Scale className="w-4 h-4" />
+              </button>
             </div>
-          </div>
 
-          {/* Primary Purchase Actions */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <MagneticButton
-              variant="primary"
-              showArrow
-              onClick={() => onAddToCart(product, focusFinish)}
-              data-testid="focus-add-cart"
-              className="flex-1"
-            >
-              {`Add to bag — $${product.price}`}
-            </MagneticButton>
-
-            <button
-              type="button"
-              data-testid="focus-wishlist"
-              aria-label="Toggle Wishlist"
-              aria-pressed={isWishlisted}
-              onClick={() => onToggleWishlist(product.id)}
-              className={`p-3 rounded-full border transition-colors cursor-pointer ${
-                isWishlisted
-                  ? 'border-[#f2a33a] bg-[#f2a33a]/20 text-[#f2a33a]'
-                  : 'border-[#f1ece2]/20 text-[#f1ece2]/80 hover:border-[#f1ece2]/50'
-              }`}
-            >
-              <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-current' : ''}`} />
-            </button>
-
-            <button
-              type="button"
-              data-testid="focus-compare"
-              aria-label="Toggle Compare"
-              aria-pressed={isCompared}
-              onClick={() => onToggleCompare(product.id)}
-              className={`p-3 rounded-full border transition-colors cursor-pointer ${
-                isCompared
-                  ? 'border-[#4a7cf0] bg-[#4a7cf0]/20 text-[#4a7cf0]'
-                  : 'border-[#f1ece2]/20 text-[#f1ece2]/80 hover:border-[#f1ece2]/50'
-              }`}
-            >
-              <Scale className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              data-testid="focus-configure"
-              onClick={() => onConfigureInAtelier(product, focusFinish)}
-              className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-[#f1ece2]/15 hover:border-[#f2a33a] mono-label text-[10px] text-[#f1ece2] cursor-pointer"
-            >
-              <Sliders className="w-3.5 h-3.5 text-[#f2a33a]" />
-              <span>Customize in Atelier</span>
-            </button>
             <button
               type="button"
               data-testid="focus-full-specs"
               onClick={() => onOpenFullSpecs(product)}
-              className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-[#f1ece2]/15 hover:border-[#4a7cf0] mono-label text-[10px] text-[#f1ece2] cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-[#f1ece2]/15 hover:border-[#4a7cf0] mono-label text-[10px] text-[#f1ece2] transition-colors cursor-pointer"
             >
               <Maximize2 className="w-3.5 h-3.5 text-[#4a7cf0]" />
-              <span>Full Spec Sheet</span>
+              <span>Full Technical Specification Sheet</span>
             </button>
-          </div>
 
-          {/* Spec Grid */}
-          <div className="grid grid-cols-2 gap-3 p-4 rounded-2xl bg-[#0b0e13]/65 border border-[#f1ece2]/10">
-            <div>
-              <div className="mono-label text-[9px] text-[#f1ece2]/45">POWER</div>
-              <div className="text-xs font-medium text-[#f1ece2] mt-0.5">
-                {product.powerOutput}
+            {/* Curated Key Specifications */}
+            <div className="grid grid-cols-2 gap-3 p-4 rounded-2xl bg-[#0b0e13]/65 border border-[#f1ece2]/10">
+              <div>
+                <div className="mono-label text-[9px] text-[#f1ece2]/45">POWER</div>
+                <div className="text-xs font-medium text-[#f1ece2] mt-0.5">
+                  {product.powerOutput}
+                </div>
+              </div>
+              <div>
+                <div className="mono-label text-[9px] text-[#f1ece2]/45">FREQUENCY</div>
+                <div className="text-xs font-medium text-[#f1ece2] mt-0.5">
+                  {product.frequencyResponse}
+                </div>
+              </div>
+              <div>
+                <div className="mono-label text-[9px] text-[#f1ece2]/45">AUTONOMY</div>
+                <div className="text-xs font-medium text-[#f1ece2] mt-0.5">
+                  {product.batteryLife}
+                </div>
+              </div>
+              <div>
+                <div className="mono-label text-[9px] text-[#f1ece2]/45">WEATHER</div>
+                <div className="text-xs font-medium text-[#f1ece2] mt-0.5">
+                  {product.waterproofRating}
+                </div>
               </div>
             </div>
-            <div>
-              <div className="mono-label text-[9px] text-[#f1ece2]/45">FREQUENCY</div>
-              <div className="text-xs font-medium text-[#f1ece2] mt-0.5">
-                {product.frequencyResponse}
-              </div>
-            </div>
-            <div>
-              <div className="mono-label text-[9px] text-[#f1ece2]/45">BATTERY</div>
-              <div className="text-xs font-medium text-[#f1ece2] mt-0.5">
-                {product.batteryLife}
-              </div>
-            </div>
-            <div>
-              <div className="mono-label text-[9px] text-[#f1ece2]/45">WEATHER</div>
-              <div className="text-xs font-medium text-[#f1ece2] mt-0.5">
-                {product.waterproofRating}
-              </div>
-            </div>
-            <div>
-              <div className="mono-label text-[9px] text-[#f1ece2]/45">WIRELESS</div>
-              <div className="text-xs font-medium text-[#f1ece2] mt-0.5">
-                {product.connectivity}
-              </div>
-            </div>
-            <div>
-              <div className="mono-label text-[9px] text-[#f1ece2]/45">DIMENSIONS</div>
-              <div className="text-xs font-medium text-[#f1ece2] mt-0.5">
-                {product.dimensions} · {product.weight}
-              </div>
-            </div>
-          </div>
 
-          {/* Features */}
-          <ul className="space-y-1.5">
-            {product.features.map((feat, i) => (
-              <li key={i} className="flex items-start gap-2 text-xs text-[#f1ece2]/80">
-                <Check className="w-3.5 h-3.5 text-[#f2a33a] shrink-0 mt-0.5" />
-                <span>{feat}</span>
-              </li>
-            ))}
-          </ul>
+            {/* Engineering Highlights */}
+            <ul className="space-y-1.5">
+              {product.features.map((feat, i) => (
+                <li
+                  key={i}
+                  className="flex items-start gap-2 text-xs text-[#f1ece2]/80 leading-relaxed"
+                >
+                  <Check className="w-3.5 h-3.5 text-[#f2a33a] shrink-0 mt-0.5" />
+                  <span>{feat}</span>
+                </li>
+              ))}
+            </ul>
 
-          {/* In the Field Photo */}
-          <div className="space-y-2">
-            <div className="mono-label text-[10px] text-[#f1ece2]/50">
-              IN THE FIELD
+            {/* In the Field Photo */}
+            <div className="space-y-2">
+              <div className="mono-label text-[10px] text-[#f1ece2]/50">
+                IN THE FIELD
+              </div>
+              <div className="rounded-2xl overflow-hidden border border-[#f1ece2]/10 aspect-[16/9]">
+                <img
+                  src={getFieldImage(product.id)}
+                  alt={`${product.name} in environment`}
+                  className="w-full h-full object-cover"
+                />
+              </div>
             </div>
-            <div className="rounded-2xl overflow-hidden border border-[#f1ece2]/10 aspect-[16/9]">
-              <img
-                src={getFieldImage(product.id)}
-                alt={`${product.name} in environment`}
-                className="w-full h-full object-cover"
-              />
-            </div>
-          </div>
 
-          <div className="mono-label text-[10px] text-[#f1ece2]/45 border-t border-[#f1ece2]/10 pt-3">
-            Reviews open at launch.
-          </div>
-        </motion.aside>
+            {/* Bottom explicit Back button for scrolled mobile panel */}
+            <button
+              type="button"
+              data-testid="focus-close"
+              onClick={onClose}
+              className="w-full py-3 rounded-full border border-[#f1ece2]/20 hover:border-[#f2a33a] mono-label text-[10px] text-[#f1ece2] transition-colors cursor-pointer"
+            >
+              ← Return to Sound Plaza
+            </button>
+          </motion.aside>
+        </>
       )}
     </AnimatePresence>
   );

@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SplitText } from 'gsap/SplitText';
 import { useGSAP } from '@gsap/react';
 import { Navbar } from './components/sections/Navbar';
 import { OwnershipSection } from './components/sections/OwnershipSection';
@@ -10,13 +9,12 @@ import { WorldCanvas } from './components/world/WorldCanvas';
 import { DebugOverlay } from './components/world/DebugStats';
 import { SilenceOverlay } from './components/overlays/SilenceOverlay';
 import { MonolithOverlay } from './components/overlays/MonolithOverlay';
-import { InsideOverlay } from './components/overlays/InsideOverlay';
-import { FieldOverlay } from './components/overlays/FieldOverlay';
 import { WorldsOverlay } from './components/overlays/WorldsOverlay';
 import { ExhibitionOverlay } from './components/overlays/ExhibitionOverlay';
 import { AtelierOverlay } from './components/overlays/AtelierOverlay';
 import { ProductFocusPanel } from './components/overlays/ProductFocusPanel';
 import { CollectionIndex } from './components/overlays/CollectionIndex';
+import { Fallback2D } from './components/3d/Fallback2D';
 import { Cursor } from './components/ui/Cursor';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
 import { useReducedMotion } from './hooks/useReducedMotion';
@@ -26,10 +24,10 @@ import { world } from './world/state';
 import {
   STATIONS,
   StationId,
+  StudioViewPreset,
   stationAt,
   exhibitIndexAt,
-  breakdownPhaseAt,
-  progressForBreakdownPhase,
+  progressForExhibit,
   worldPhaseAt,
   progressForWorldPhase,
   scrollYFor,
@@ -39,17 +37,16 @@ import {
   MaterialFinish,
   AcousticGrilleMaterial,
   SpeakerFormFactor,
-  HardwareSubsystem,
   ProductCategory,
   ProductItem,
-  CartItem,
 } from './types';
 
-gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 export default function App() {
   const containerRef = useRef<HTMLDivElement>(null);
   const tlRef = useRef<gsap.core.Timeline | null>(null);
+  const dragRotationRef = useRef({ x: 0, y: 0 });
   const isReducedMotion = useReducedMotion();
 
   const [isMobile, setIsMobile] = useState<boolean>(() =>
@@ -65,40 +62,36 @@ export default function App() {
   const mode: 'immersive' | 'flow' =
     isFallback2D || hasWebGLError ? 'flow' : 'immersive';
 
-  // World & Station State
+  // Authoritative 5-Act World & Carousel State
   const [station, setStation] = useState<StationId>('silence');
   const [currentExhibit, setCurrentExhibit] = useState<number>(0);
   const [activeCategory, setActiveCategory] = useState<ProductCategory>('all');
   const [focusedProductId, setFocusedProductId] = useState<string | null>(null);
   const [focusFinish, setFocusFinish] = useState<MaterialFinish>('carbon');
+  const [focusCutaway, setFocusCutaway] = useState<boolean>(false);
   const [isIndexOpen, setIsIndexOpen] = useState<boolean>(false);
 
-  // Atelier & Inside Hardware State
+  // Studio Design Lab State
   const [finish, setFinish] = useState<MaterialFinish>('carbon');
   const [grilleMaterial, setGrilleMaterial] =
     useState<AcousticGrilleMaterial>('anodized');
   const [formFactor, setFormFactor] = useState<SpeakerFormFactor>('monolith');
-  const [activeSubsystem, setActiveSubsystem] =
-    useState<HardwareSubsystem>('all');
-  const [breakdownPhase, setBreakdownPhase] = useState<number>(0);
+  const [studioView, setStudioView] = useState<StudioViewPreset>('hero');
   const [worldPhase, setWorldPhase] = useState<number>(0);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
   const [soundVolume, setSoundVolume] = useState<number>(() =>
     acousticEngine.getVolume()
   );
 
-  // E-Commerce State
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  // Discovery, Comparison & Saved State (Commerce model preserved & extensible)
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [inspectedProduct, setInspectedProduct] = useState<ProductItem | null>(
     null
   );
-  const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState<boolean>(false);
   const [isCompareOpen, setIsCompareOpen] = useState<boolean>(false);
 
-  // Sync environment flags into mutable world singleton
   useEffect(() => {
     world.reduced = isReducedMotion;
   }, [isReducedMotion]);
@@ -107,6 +100,14 @@ export default function App() {
     world.isMobile = isMobile;
     world.quality = getInitialQualityTier(isMobile);
   }, [isMobile]);
+
+  useEffect(() => {
+    world.studio.view = studioView;
+  }, [studioView]);
+
+  useEffect(() => {
+    world.focus.cutaway = focusCutaway;
+  }, [focusCutaway]);
 
   useEffect(() => {
     const onResize = () => {
@@ -143,34 +144,13 @@ export default function App() {
     ? ALPHA_PRODUCTS.findIndex((p) => p.id === focusedProduct.id)
     : -1;
 
-  const openFocusAtIndex = useCallback((index: number) => {
-    const prod = ALPHA_PRODUCTS[index];
-    if (!prod) return;
-    setFocusedProductId(prod.id);
-    setFocusFinish(prod.defaultFinish);
-    world.focus.active = true;
-    world.focus.index = index;
+  const resetDragRotation = useCallback(() => {
+    dragRotationRef.current.x = 0;
+    dragRotationRef.current.y = 0;
   }, []);
-
-  const closeFocus = useCallback(() => {
-    setFocusedProductId(null);
-    world.focus.active = false;
-    world.focus.index = -1;
-  }, []);
-
-  const cycleFocus = useCallback(
-    (delta: number) => {
-      if (focusedIndex < 0) return;
-      const next =
-        (focusedIndex + delta + ALPHA_PRODUCTS.length) % ALPHA_PRODUCTS.length;
-      openFocusAtIndex(next);
-    },
-    [focusedIndex, openFocusAtIndex]
-  );
 
   const stationRef = useRef<StationId>('silence');
   const exhibitRef = useRef<number>(0);
-  const phaseRef = useRef<number>(0);
   const worldPhaseRef = useRef<number>(0);
 
   const syncStateFromProgress = useCallback((p: number) => {
@@ -179,24 +159,19 @@ export default function App() {
 
     const nextStation = stationAt(p);
     if (nextStation !== stationRef.current) {
-      if (stationRef.current === 'inside') {
-        setActiveSubsystem('all');
-      }
       stationRef.current = nextStation;
       world.station = nextStation;
       setStation(nextStation);
       if (nextStation !== 'exhibition' && world.focus.active) {
         setFocusedProductId(null);
+        setFocusCutaway(false);
         world.focus.active = false;
         world.focus.index = -1;
+        world.focus.cutaway = false;
       }
-    }
-
-    if (nextStation === 'inside') {
-      const nextPhase = breakdownPhaseAt(p);
-      if (nextPhase !== phaseRef.current) {
-        phaseRef.current = nextPhase;
-        setBreakdownPhase(nextPhase);
+      if (nextStation !== 'atelier' && world.studio.view !== 'hero') {
+        world.studio.view = 'hero';
+        setStudioView('hero');
       }
     }
 
@@ -208,7 +183,7 @@ export default function App() {
       }
     }
 
-    if (nextStation === 'exhibition') {
+    if (nextStation === 'exhibition' && !world.focus.active) {
       const nextEx = exhibitIndexAt(p);
       if (nextEx !== exhibitRef.current) {
         exhibitRef.current = nextEx;
@@ -216,6 +191,57 @@ export default function App() {
       }
     }
   }, []);
+
+  const openFocusAtIndex = useCallback(
+    (index: number, opts?: { cutaway?: boolean }) => {
+      const prod = ALPHA_PRODUCTS[index];
+      if (!prod) return;
+      resetDragRotation();
+      setFocusedProductId(prod.id);
+      setFocusFinish(prod.defaultFinish);
+      const cut = Boolean(opts?.cutaway);
+      setFocusCutaway(cut);
+      exhibitRef.current = index;
+      setCurrentExhibit(index);
+      world.focus.active = true;
+      world.focus.index = index;
+      world.focus.cutaway = cut;
+    },
+    [resetDragRotation]
+  );
+
+  // Bulletproof Back-to-Collection restoration: preserves selected product & carousel anchor without scroll jumps
+  const closeFocus = useCallback(() => {
+    const returnIdx = world.focus.index;
+    setFocusedProductId(null);
+    setFocusCutaway(false);
+    world.focus.active = false;
+    world.focus.index = -1;
+    world.focus.cutaway = false;
+    resetDragRotation();
+
+    if (returnIdx >= 0 && mode === 'immersive') {
+      const restP = progressForExhibit(returnIdx);
+      const targetY = scrollYFor(restP);
+      exhibitRef.current = returnIdx;
+      setCurrentExhibit(returnIdx);
+      window.lenis?.scrollTo(targetY, { immediate: true });
+      window.scrollTo(0, targetY);
+      syncStateFromProgress(restP);
+      tlRef.current?.progress(restP);
+      ScrollTrigger.update();
+    }
+  }, [mode, resetDragRotation, syncStateFromProgress]);
+
+  const cycleFocus = useCallback(
+    (delta: number) => {
+      if (focusedIndex < 0) return;
+      const next =
+        (focusedIndex + delta + ALPHA_PRODUCTS.length) % ALPHA_PRODUCTS.length;
+      openFocusAtIndex(next, { cutaway: focusCutaway });
+    },
+    [focusedIndex, focusCutaway, openFocusAtIndex]
+  );
 
   const goToProgress = useCallback(
     (p: number, immediate = false) => {
@@ -236,7 +262,7 @@ export default function App() {
         tlRef.current?.progress(p);
         ScrollTrigger.update();
       } else if (window.lenis) {
-        window.lenis.scrollTo(targetY, { duration: 1.2 });
+        window.lenis.scrollTo(targetY, { duration: 1.05 });
       } else {
         window.scrollTo({ top: targetY, behavior: 'smooth' });
       }
@@ -246,15 +272,47 @@ export default function App() {
 
   const goToStation = useCallback(
     (id: StationId, opts?: { immediate?: boolean }) => {
-      closeFocus();
+      if (world.focus.active) {
+        setFocusedProductId(null);
+        setFocusCutaway(false);
+        world.focus.active = false;
+        world.focus.index = -1;
+        world.focus.cutaway = false;
+        resetDragRotation();
+      }
       const st = STATIONS.find((s) => s.id === id);
       if (!st) return;
       goToProgress(st.rest, opts?.immediate ?? false);
     },
-    [closeFocus, goToProgress]
+    [goToProgress, resetDragRotation]
   );
 
-  // Expose window.__alpha debug & test API
+  const handleLocateInWorld = useCallback(
+    (index: number) => {
+      setIsIndexOpen(false);
+      const dwellP = progressForExhibit(index);
+      if (mode === 'immersive' && window.lenis && !isReducedMotion) {
+        const targetY = scrollYFor(dwellP);
+        let focused = false;
+        const triggerFocus = () => {
+          if (focused) return;
+          focused = true;
+          openFocusAtIndex(index);
+        };
+        window.lenis.scrollTo(targetY, {
+          duration: 1.0,
+          onComplete: triggerFocus,
+        });
+        window.setTimeout(triggerFocus, 1300);
+      } else {
+        goToProgress(dwellP, true);
+        openFocusAtIndex(index);
+      }
+    },
+    [mode, isReducedMotion, goToProgress, openFocusAtIndex]
+  );
+
+  // Expose window.__alpha deterministic API for testing & inspection
   useEffect(() => {
     window.__alpha = {
       goTo: (id: string, opts?: { immediate?: boolean }) => {
@@ -263,6 +321,7 @@ export default function App() {
       focusProduct: (id: string) => {
         const idx = ALPHA_PRODUCTS.findIndex((p) => p.id === id);
         if (idx >= 0) {
+          goToProgress(progressForExhibit(idx), true);
           openFocusAtIndex(idx);
         }
       },
@@ -270,9 +329,9 @@ export default function App() {
     return () => {
       delete window.__alpha;
     };
-  }, [goToStation, openFocusAtIndex]);
+  }, [goToStation, goToProgress, openFocusAtIndex]);
 
-  // Single ScrollTrigger Journey Timeline (owns all overlay reveals & progress)
+  // Single Authoritative ScrollTrigger Journey Timeline (5 Acts + Kinetic Word Choreography)
   useGSAP(
     () => {
       if (mode !== 'immersive') return;
@@ -283,16 +342,12 @@ export default function App() {
       });
       tlRef.current = tl;
 
-      const splits: SplitText[] = [];
-
       const WINDOWS: Record<StationId, { fadeIn: number; fadeOut: number }> = {
-        silence: { fadeIn: 0, fadeOut: 0.085 },
-        monolith: { fadeIn: 0.175, fadeOut: 0.244 },
-        inside: { fadeIn: 0.258, fadeOut: 0.398 },
-        field: { fadeIn: 0.462, fadeOut: 0.518 },
-        worlds: { fadeIn: 0.534, fadeOut: 0.742 },
-        exhibition: { fadeIn: 0.756, fadeOut: 0.892 },
-        atelier: { fadeIn: 0.906, fadeOut: 0.978 },
+        silence: { fadeIn: 0, fadeOut: 0.056 },
+        monolith: { fadeIn: 0.165, fadeOut: 0.275 },
+        worlds: { fadeIn: 0.305, fadeOut: 0.594 },
+        exhibition: { fadeIn: 0.602, fadeOut: 0.832 },
+        atelier: { fadeIn: 0.848, fadeOut: 0.975 },
       };
 
       STATIONS.forEach((st) => {
@@ -302,45 +357,58 @@ export default function App() {
         if (!el) return;
 
         const { fadeIn, fadeOut } = WINDOWS[st.id];
+        const kineticWords = el.querySelectorAll('[data-kinetic-word]');
 
         if (st.id === 'silence') {
           gsap.set(el, { autoAlpha: 1 });
-          tl.to(el, { autoAlpha: 0, duration: 0.012 }, fadeOut);
+          // Restraint scroll-scrubbed exit: words rise subtly & widen tracking as silence unfolds (clears completely by p=0.07)
+          if (!isReducedMotion && kineticWords.length > 0) {
+            tl.to(
+              kineticWords,
+              {
+                y: -16,
+                opacity: 0,
+                letterSpacing: '0.06em',
+                duration: 0.032,
+                stagger: 0.004,
+                ease: 'power2.in',
+              },
+              0.032
+            );
+          }
+          tl.to(el, { autoAlpha: 0, duration: 0.014 }, fadeOut);
         } else {
           gsap.set(el, { autoAlpha: 0 });
           tl.fromTo(
             el,
             { autoAlpha: 0 },
-            { autoAlpha: 1, duration: 0.012 },
+            { autoAlpha: 1, duration: 0.014 },
             fadeIn
           );
 
-          if (!isReducedMotion) {
-            const splitTargets = el.querySelectorAll('[data-split]');
-            splitTargets.forEach((target) => {
-              const split = SplitText.create(target, {
-                type: 'lines',
-                mask: 'lines',
-              });
-              splits.push(split);
-              tl.from(
-                split.lines,
-                {
-                  yPercent: 110,
-                  duration: 0.02,
-                  stagger: 0.003,
-                  ease: 'power3.out',
-                },
-                fadeIn
-              );
-            });
+          if (!isReducedMotion && kineticWords.length > 0) {
+            const isWeight = st.id === 'monolith';
+            tl.fromTo(
+              kineticWords,
+              {
+                yPercent: isWeight ? 115 : 100,
+                opacity: 0,
+              },
+              {
+                yPercent: 0,
+                opacity: 1,
+                duration: isWeight ? 0.026 : 0.018,
+                stagger: isWeight ? 0.005 : 0.003,
+                ease: isWeight ? 'power4.out' : 'power3.out',
+              },
+              fadeIn
+            );
           }
 
-          tl.to(el, { autoAlpha: 0, duration: 0.012 }, fadeOut);
+          tl.to(el, { autoAlpha: 0, duration: 0.014 }, fadeOut);
         }
       });
 
-      // Ensure timeline spans full 0..1 duration
       tl.set({}, {}, 1);
 
       const trigger = ScrollTrigger.create({
@@ -357,13 +425,15 @@ export default function App() {
       return () => {
         trigger.kill();
         tl.kill();
-        splits.forEach((s) => s.revert());
       };
     },
-    { scope: containerRef, dependencies: [mode, isMobile, isReducedMotion], revertOnUpdate: true }
+    {
+      scope: containerRef,
+      dependencies: [mode, isMobile, isReducedMotion],
+      revertOnUpdate: true,
+    }
   );
 
-  // Refresh ScrollTrigger when switching mode
   useEffect(() => {
     ScrollTrigger.refresh();
   }, [mode]);
@@ -423,83 +493,6 @@ export default function App() {
     });
   };
 
-  const handleSelectSubsystem = (sub: HardwareSubsystem) => {
-    setActiveSubsystem(sub);
-    acousticEngine.playClick(sub === 'all' ? 520 : 820);
-  };
-
-  // E-Commerce Handlers
-  const handleAddConfigItem = (config: {
-    productId: string;
-    name: string;
-    price: number;
-    finish: MaterialFinish;
-    grilleMaterial: AcousticGrilleMaterial;
-    categoryLabel: string;
-    formFactor: SpeakerFormFactor;
-  }) => {
-    const cartItemId = `${config.productId}__${config.finish}__${config.grilleMaterial}`;
-    setCartItems((prev) => {
-      const existing = prev.find((item) => item.cartItemId === cartItemId);
-      if (existing) {
-        return prev.map((item) =>
-          item.cartItemId === cartItemId
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
-      }
-      return [
-        ...prev,
-        {
-          cartItemId,
-          productId: config.productId,
-          name: config.name,
-          price: config.price,
-          quantity: 1,
-          finish: config.finish,
-          grilleMaterial: config.grilleMaterial,
-          categoryLabel: config.categoryLabel,
-          formFactor: config.formFactor,
-        },
-      ];
-    });
-  };
-
-  const handleAddToCart = (
-    product: ProductItem,
-    customFinish?: MaterialFinish
-  ) => {
-    handleAddConfigItem({
-      productId: product.id,
-      name: product.name,
-      price: product.price,
-      finish: customFinish || product.defaultFinish,
-      grilleMaterial,
-      categoryLabel: product.categoryLabel,
-      formFactor: product.formFactor,
-    });
-  };
-
-  const handleUpdateQuantity = (cartItemId: string, delta: number) => {
-    acousticEngine.playClick(delta > 0 ? 640 : 480);
-    setCartItems((prev) =>
-      prev
-        .map((item) =>
-          item.cartItemId === cartItemId
-            ? { ...item, quantity: item.quantity + delta }
-            : item
-        )
-        .filter((item) => item.quantity > 0)
-    );
-  };
-
-  const handleRemoveCartItem = (cartItemId: string) => {
-    acousticEngine.playClick(420);
-    setCartItems((prev) =>
-      prev.filter((item) => item.cartItemId !== cartItemId)
-    );
-  };
-
   const handleToggleWishlist = (productId: string) => {
     setWishlistIds((prev) =>
       prev.includes(productId)
@@ -520,31 +513,27 @@ export default function App() {
     });
   };
 
-  const handleLocateInWorld = (index: number) => {
-    setIsIndexOpen(false);
-    const dwellP = 0.77 + (index / 7) * 0.13;
-    if (window.lenis && mode === 'immersive') {
-      const targetY = scrollYFor(dwellP);
-      let focused = false;
-      const triggerFocus = () => {
-        if (focused) return;
-        focused = true;
-        openFocusAtIndex(index);
-      };
-      window.lenis.scrollTo(targetY, {
-        duration: 1.2,
-        onComplete: triggerFocus,
-      });
-      window.setTimeout(triggerFocus, 1700);
-    } else {
-      goToProgress(dwellP, true);
-      openFocusAtIndex(index);
-    }
-  };
-
-  const totalCartCount = cartItems.reduce(
-    (sum, item) => sum + item.quantity,
-    0
+  const handleConfigureInStudio = useCallback(
+    (
+      product: ProductItem,
+      selectedFinish: MaterialFinish,
+      preset: StudioViewPreset = 'hero'
+    ) => {
+      setFormFactor(product.formFactor);
+      setFinish(selectedFinish);
+      setStudioView(preset);
+      world.studio.view = preset;
+      resetDragRotation();
+      if (world.focus.active) {
+        setFocusedProductId(null);
+        setFocusCutaway(false);
+        world.focus.active = false;
+        world.focus.index = -1;
+        world.focus.cutaway = false;
+      }
+      goToStation('atelier');
+    },
+    [goToStation, resetDragRotation]
   );
 
   return (
@@ -564,14 +553,10 @@ export default function App() {
         onToggleSound={handleToggleSound}
         isFallback2D={isFallback2D}
         onToggleFallback={handleToggleFallback}
-        cartCount={totalCartCount}
-        onOpenCart={() => setIsCartOpen(true)}
         wishlistCount={wishlistIds.length}
         onOpenWishlist={() => setIsWishlistOpen(true)}
         compareCount={compareIds.length}
         onOpenCompare={() => setIsCompareOpen(true)}
-        activeSubsystem={activeSubsystem}
-        onResetSubsystem={() => handleSelectSubsystem('all')}
         onNavigateStation={(id) => goToStation(id)}
       />
 
@@ -581,21 +566,26 @@ export default function App() {
           finish={finish}
           grilleMaterial={grilleMaterial}
           formFactor={formFactor}
-          activeSubsystem={activeSubsystem}
-          onSelectSubsystem={handleSelectSubsystem}
+          studioView={studioView}
           activeCategory={activeCategory}
           currentExhibit={currentExhibit}
           focusedIndex={focusedIndex}
           focusFinish={focusFinish}
+          focusCutaway={focusCutaway}
           onFocusProduct={openFocusAtIndex}
+          onSelectExhibit={(idx) => {
+            exhibitRef.current = idx;
+            setCurrentExhibit(idx);
+            goToProgress(progressForExhibit(idx), false);
+          }}
           onSelectFinish={setFinish}
           isFocusActive={focusedProduct !== null}
           soundEnabled={soundEnabled}
           frequency={world.frequency}
           isDebug={isDebug}
+          dragRotationRef={dragRotationRef}
           paused={
             isIndexOpen ||
-            isCartOpen ||
             isWishlistOpen ||
             isCompareOpen ||
             inspectedProduct !== null
@@ -603,7 +593,7 @@ export default function App() {
         />
       )}
 
-      {/* Overlay Layer (Fixed in immersive mode, stacked in flow mode) */}
+      {/* Overlay Layer (Fixed in immersive mode, stacked in flow 2D schematic mode) */}
       <div
         className={
           mode === 'immersive'
@@ -614,34 +604,30 @@ export default function App() {
         <SilenceOverlay
           mode={mode}
           onOpenIndex={() => setIsIndexOpen(true)}
+          onExploreFlagship={() => goToStation('monolith')}
         />
         <MonolithOverlay
           mode={mode}
-          onAddMonolith={() => {
-            handleAddToCart(ALPHA_PRODUCTS[0], 'titanium');
-            setIsCartOpen(true);
-          }}
-          onGoToStation={(id) => goToStation(id)}
+          onInspectCutaway={() =>
+            handleConfigureInStudio(ALPHA_PRODUCTS[0], 'titanium', 'cutaway')
+          }
+          onCustomizeInStudio={() =>
+            handleConfigureInStudio(ALPHA_PRODUCTS[0], 'titanium', 'hero')
+          }
+          onInspectFullSpecs={() => setInspectedProduct(ALPHA_PRODUCTS[0])}
         />
-        <InsideOverlay
-          mode={mode}
-          finish={finish}
-          activeSubsystem={activeSubsystem}
-          scrollPhase={breakdownPhase}
-          onSelectSubsystem={handleSelectSubsystem}
-          onGoToPhase={(idx) => goToProgress(progressForBreakdownPhase(idx))}
-          soundEnabled={soundEnabled}
-          onToggleSound={handleToggleSound}
-        />
-        <FieldOverlay mode={mode} soundEnabled={soundEnabled} />
+        {mode === 'flow' && (
+          <section className="px-5 sm:px-10 lg:px-16 py-12 border-t border-[#f1ece2]/10 pointer-events-auto">
+            <div className="max-w-4xl mx-auto">
+              <Fallback2D finish={finish} explosionProgress={0.72} />
+            </div>
+          </section>
+        )}
         <WorldsOverlay
           mode={mode}
           worldPhase={worldPhase}
           onGoToWorld={(idx) => goToProgress(progressForWorldPhase(idx))}
-          onAddToCart={(p) => {
-            handleAddToCart(p);
-            setIsCartOpen(true);
-          }}
+          onLocateInPlaza={handleLocateInWorld}
           onInspectProduct={(p) => setInspectedProduct(p)}
         />
         <ExhibitionOverlay
@@ -649,36 +635,39 @@ export default function App() {
           activeCategory={activeCategory}
           onSelectCategory={setActiveCategory}
           currentExhibit={currentExhibit}
-          onGoToExhibit={(idx) => goToProgress(0.77 + (idx / 7) * 0.13)}
+          onGoToExhibit={(idx) => goToProgress(progressForExhibit(idx))}
           onFocusCurrent={() => openFocusAtIndex(currentExhibit)}
           onOpenIndex={() => setIsIndexOpen(true)}
-          onAddToCart={(p) => {
-            handleAddToCart(p);
-            setIsCartOpen(true);
-          }}
           onInspectProduct={(p) => setInspectedProduct(p)}
+          isFocusActive={focusedProduct !== null}
         />
         <AtelierOverlay
           mode={mode}
           formFactor={formFactor}
-          onSelectFormFactor={setFormFactor}
+          onSelectFormFactor={(ff) => {
+            setFormFactor(ff);
+            resetDragRotation();
+          }}
           currentFinish={finish}
           onSelectFinish={setFinish}
           grilleMaterial={grilleMaterial}
           onSelectGrilleMaterial={setGrilleMaterial}
-          onAddConfiguredToCart={(cfg) => {
-            handleAddConfigItem(cfg);
-            setIsCartOpen(true);
+          studioView={studioView}
+          onSelectStudioView={(view) => {
+            setStudioView(view);
+            if (view !== 'hero') resetDragRotation();
           }}
+          onResetRotation={resetDragRotation}
+          onInspectProduct={(p) => setInspectedProduct(p)}
         />
       </div>
 
-      {/* Scroll Journey Spacer (Immersive Mode) */}
+      {/* Authoritative Scroll Journey Spacer (Tightened 5-Act Pacing) */}
       {mode === 'immersive' && (
         <div
           id="journey"
           className="relative w-full pointer-events-none"
-          style={{ height: isMobile ? '1520vh' : '1775vh' }}
+          style={{ height: isMobile ? '1140vh' : '1320vh' }}
         >
           {STATIONS.map((st) => (
             <div
@@ -696,13 +685,16 @@ export default function App() {
       )}
 
       {/* Ownership & Care Closing Section */}
-      <OwnershipSection onOpenCart={() => setIsCartOpen(true)} />
+      <OwnershipSection onGoToStudio={() => goToStation('atelier')} />
 
-      {/* Product Focus Panel (3D Exhibition Inspection) */}
+      {/* Product Focus Panel (3D Exhibition Inspection with Persistent Back Navigation) */}
       <ProductFocusPanel
         product={focusedProduct}
         focusFinish={focusFinish}
+        focusCutaway={focusCutaway}
         onChangeFinish={setFocusFinish}
+        onToggleCutaway={() => setFocusCutaway((prev) => !prev)}
+        onResetRotation={resetDragRotation}
         isWishlisted={
           focusedProduct ? wishlistIds.includes(focusedProduct.id) : false
         }
@@ -711,22 +703,13 @@ export default function App() {
         }
         onToggleWishlist={handleToggleWishlist}
         onToggleCompare={handleToggleCompare}
-        onAddToCart={(p, f) => {
-          handleAddToCart(p, f);
-          setIsCartOpen(true);
-        }}
         onOpenFullSpecs={(p) => setInspectedProduct(p)}
-        onConfigureInAtelier={(p, f) => {
-          setFormFactor(p.formFactor);
-          setFinish(f);
-          closeFocus();
-          goToStation('atelier');
-        }}
+        onConfigureInAtelier={(p, f) => handleConfigureInStudio(p, f, 'hero')}
         onCycleProduct={cycleFocus}
         onClose={closeFocus}
       />
 
-      {/* Collection Index Drawer */}
+      {/* Collection Directory Drawer */}
       <CollectionIndex
         isOpen={isIndexOpen}
         onClose={() => setIsIndexOpen(false)}
@@ -738,10 +721,6 @@ export default function App() {
           setIsIndexOpen(false);
           setIsCompareOpen(true);
         }}
-        onAddToCart={(p) => {
-          handleAddToCart(p);
-          setIsCartOpen(true);
-        }}
         onInspectProduct={(p) => {
           setIsIndexOpen(false);
           setInspectedProduct(p);
@@ -749,7 +728,7 @@ export default function App() {
         onLocateInWorld={handleLocateInWorld}
       />
 
-      {/* E-Commerce Slide-Over Drawers & Modals */}
+      {/* Spec Sheet, Comparison & Saved Systems Overlays */}
       <CommerceOverlays
         inspectedProduct={inspectedProduct}
         onCloseInspect={() => setInspectedProduct(null)}
@@ -757,15 +736,10 @@ export default function App() {
           setFormFactor(product.formFactor);
           setFinish(selectedFinish);
         }}
-        onAddToCart={(product, selectedFinish) => {
-          handleAddToCart(product, selectedFinish);
-        }}
-        cartItems={cartItems}
-        isCartOpen={isCartOpen}
-        onCloseCart={() => setIsCartOpen(false)}
-        onUpdateQuantity={handleUpdateQuantity}
-        onRemoveCartItem={handleRemoveCartItem}
-        onClearCart={() => setCartItems([])}
+        onConfigureInStudio={(product, selectedFinish) =>
+          handleConfigureInStudio(product, selectedFinish, 'hero')
+        }
+        onLocateInWorld={handleLocateInWorld}
         wishlistIds={wishlistIds}
         isWishlistOpen={isWishlistOpen}
         onCloseWishlist={() => setIsWishlistOpen(false)}

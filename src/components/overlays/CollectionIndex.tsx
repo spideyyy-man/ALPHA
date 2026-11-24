@@ -6,7 +6,6 @@ import {
   Heart,
   Scale,
   Eye,
-  ShoppingBag,
   Compass,
 } from 'lucide-react';
 import { ALPHA_PRODUCTS, PRODUCT_CATEGORIES } from '../../data/productData';
@@ -22,7 +21,6 @@ interface CollectionIndexProps {
   compareIds: string[];
   onToggleCompare: (id: string) => void;
   onOpenCompareModal: () => void;
-  onAddToCart: (product: ProductItem) => void;
   onInspectProduct: (product: ProductItem) => void;
   onLocateInWorld: (index: number) => void;
 }
@@ -35,7 +33,6 @@ export const CollectionIndex: React.FC<CollectionIndexProps> = ({
   compareIds,
   onToggleCompare,
   onOpenCompareModal,
-  onAddToCart,
   onInspectProduct,
   onLocateInWorld,
 }) => {
@@ -248,7 +245,7 @@ export const CollectionIndex: React.FC<CollectionIndexProps> = ({
                           type="button"
                           data-testid={`wishlist-${product.id}`}
                           aria-pressed={isWish}
-                          aria-label={`Wishlist ${product.name}`}
+                          aria-label={`Save ${product.name}`}
                           onClick={() => onToggleWishlist(product.id)}
                           className={`p-1.5 rounded-full border cursor-pointer ${
                             isWish
@@ -259,16 +256,6 @@ export const CollectionIndex: React.FC<CollectionIndexProps> = ({
                           <Heart
                             className={`w-3.5 h-3.5 ${isWish ? 'fill-current' : ''}`}
                           />
-                        </button>
-
-                        <button
-                          type="button"
-                          data-testid={`add-cart-${product.id}`}
-                          onClick={() => onAddToCart(product)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f1ece2] text-[#0b0e13] hover:bg-[#f2a33a] mono-label text-[10px] font-medium transition-colors cursor-pointer"
-                        >
-                          <ShoppingBag className="w-3 h-3" />
-                          <span>Add</span>
                         </button>
                       </div>
                     </div>

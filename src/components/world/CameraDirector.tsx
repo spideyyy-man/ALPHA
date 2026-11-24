@@ -6,6 +6,7 @@ import {
   STATIONS,
   getCameraPose,
   getFocusPose,
+  getStudioPresetPose,
   CameraPose,
 } from '../../world/journey';
 
@@ -20,20 +21,27 @@ export const CameraDirector: React.FC = () => {
   const isFinePointerRef = useRef(true);
 
   const pathPoseRef = useRef<CameraPose>({
-    pos: new THREE.Vector3(0, 1.9, 41),
-    target: new THREE.Vector3(0, 2.2, 0),
-    fov: 36,
+    pos: new THREE.Vector3(0, 2.38, 16.4),
+    target: new THREE.Vector3(0, 2.42, 0),
+    fov: 34,
     roll: 0,
   });
   const focusPoseRef = useRef<CameraPose>({
     pos: new THREE.Vector3(),
     target: new THREE.Vector3(),
-    fov: 36,
+    fov: 34,
     roll: 0,
   });
-  const finalPosRef = useRef(new THREE.Vector3(0, 1.9, 41));
-  const finalTargetRef = useRef(new THREE.Vector3(0, 2.2, 0));
+  const studioPoseRef = useRef<CameraPose>({
+    pos: new THREE.Vector3(),
+    target: new THREE.Vector3(),
+    fov: 34,
+    roll: 0,
+  });
+  const finalPosRef = useRef(new THREE.Vector3(0, 2.38, 16.4));
+  const finalTargetRef = useRef(new THREE.Vector3(0, 2.42, 0));
   const parallaxRef = useRef(new THREE.Vector2(0, 0));
+  const studioBlendRef = useRef(0);
   const initializedRef = useRef(false);
 
   useEffect(() => {
@@ -46,18 +54,36 @@ export const CameraDirector: React.FC = () => {
     const dt = Math.min(rawDelta, 0.05);
     const cam = camera as THREE.PerspectiveCamera;
 
+    const inStudioActive =
+      world.station === 'atelier' &&
+      world.progress >= 0.875 &&
+      world.progress <= 0.975 &&
+      !world.focus.active;
+
     if (world.reduced) {
-      const st =
-        STATIONS.find((s) => s.id === world.station) ?? STATIONS[0];
+      const st = STATIONS.find((s) => s.id === world.station) ?? STATIONS[0];
       const p = st.rest;
       getCameraPose(p, pathPoseRef.current, world.isMobile);
 
       if (world.focus.active && world.focus.index >= 0) {
-        getFocusPose(world.focus.index, focusPoseRef.current, world.isMobile);
+        getFocusPose(
+          world.focus.index,
+          focusPoseRef.current,
+          world.isMobile,
+          world.focus.cutaway
+        );
         cam.position.copy(focusPoseRef.current.pos);
         finalTargetRef.current.copy(focusPoseRef.current.target);
         if (Math.abs(cam.fov - focusPoseRef.current.fov) > 0.05) {
           cam.fov = focusPoseRef.current.fov;
+          cam.updateProjectionMatrix();
+        }
+      } else if (inStudioActive && world.studio.view !== 'hero') {
+        getStudioPresetPose(world.studio.view, studioPoseRef.current, world.isMobile);
+        cam.position.copy(studioPoseRef.current.pos);
+        finalTargetRef.current.copy(studioPoseRef.current.target);
+        if (Math.abs(cam.fov - studioPoseRef.current.fov) > 0.05) {
+          cam.fov = studioPoseRef.current.fov;
           cam.updateProjectionMatrix();
         }
       } else {
@@ -70,17 +96,29 @@ export const CameraDirector: React.FC = () => {
       }
       cam.lookAt(finalTargetRef.current);
       if (scene.fog instanceof THREE.Fog) {
-        scene.fog.far = p > 0.95 ? 185 : 125;
+        scene.fog.near = 26;
+        scene.fog.far = p > 0.96 ? 185 : 108;
       }
       return;
     }
 
-    // Damp focus blend
-    const targetBlend = world.focus.active && world.focus.index >= 0 ? 1 : 0;
+    // Damp focus blend (Sound Plaza 3D Product Inspection)
+    const targetFocusBlend =
+      world.focus.active && world.focus.index >= 0 ? 1 : 0;
     world.focus.blend = THREE.MathUtils.damp(
       world.focus.blend,
-      targetBlend,
-      4,
+      targetFocusBlend,
+      5.2,
+      dt
+    );
+
+    // Damp Studio camera preset override when inside Studio station
+    const targetStudioBlend =
+      inStudioActive && world.studio.view !== 'hero' ? 1 : 0;
+    studioBlendRef.current = THREE.MathUtils.damp(
+      studioBlendRef.current,
+      targetStudioBlend,
+      4.8,
       dt
     );
 
@@ -94,11 +132,33 @@ export const CameraDirector: React.FC = () => {
     let desiredTarget = pathPose.target;
     let desiredFov = pathPose.fov;
 
+    if (studioBlendRef.current > 0.002 && world.focus.blend < 0.05) {
+      const studioPose = getStudioPresetPose(
+        world.studio.view,
+        studioPoseRef.current,
+        world.isMobile
+      );
+      finalPosRef.current
+        .copy(pathPose.pos)
+        .lerp(studioPose.pos, studioBlendRef.current);
+      finalTargetRef.current
+        .copy(pathPose.target)
+        .lerp(studioPose.target, studioBlendRef.current);
+      desiredPos = finalPosRef.current;
+      desiredTarget = finalTargetRef.current;
+      desiredFov = THREE.MathUtils.lerp(
+        pathPose.fov,
+        studioPose.fov,
+        studioBlendRef.current
+      );
+    }
+
     if (world.focus.blend > 0.001 && world.focus.index >= 0) {
       const focusPose = getFocusPose(
         world.focus.index,
         focusPoseRef.current,
-        world.isMobile
+        world.isMobile,
+        world.focus.cutaway
       );
       finalPosRef.current
         .copy(pathPose.pos)
@@ -115,25 +175,30 @@ export const CameraDirector: React.FC = () => {
       );
     }
 
-    // Fine pointer parallax when not focused
+    // Subtle pointer parallax when cruising the journey
     const allowParallax =
-      isFinePointerRef.current && !world.focus.active && world.focus.blend < 0.05;
-    const targetPx = allowParallax ? state.pointer.x * 0.35 : 0;
-    const targetPy = allowParallax ? state.pointer.y * 0.2 : 0;
+      isFinePointerRef.current &&
+      !world.focus.active &&
+      world.focus.blend < 0.05 &&
+      studioBlendRef.current < 0.05;
+    const parallaxScale = world.station === 'silence' ? 0.24 : 0.3;
+    const targetPx = allowParallax ? state.pointer.x * parallaxScale : 0;
+    const targetPy = allowParallax ? state.pointer.y * 0.16 : 0;
     parallaxRef.current.x = THREE.MathUtils.damp(
       parallaxRef.current.x,
       targetPx,
-      5,
+      4.5,
       dt
     );
     parallaxRef.current.y = THREE.MathUtils.damp(
       parallaxRef.current.y,
       targetPy,
-      5,
+      4.5,
       dt
     );
 
-    const largeJump = initializedRef.current && cam.position.distanceTo(desiredPos) > 24;
+    const largeJump =
+      initializedRef.current && cam.position.distanceTo(desiredPos) > 22;
 
     if (!initializedRef.current || largeJump) {
       cam.position.copy(desiredPos);
@@ -146,39 +211,38 @@ export const CameraDirector: React.FC = () => {
       cam.position.x = THREE.MathUtils.damp(
         cam.position.x,
         desiredPos.x + parallaxRef.current.x,
-        8,
+        7.5,
         dt
       );
       cam.position.y = THREE.MathUtils.damp(
         cam.position.y,
         desiredPos.y + parallaxRef.current.y,
-        8,
+        7.5,
         dt
       );
       cam.position.z = THREE.MathUtils.damp(
         cam.position.z,
         desiredPos.z,
-        8,
+        7.5,
         dt
       );
 
-      // Smooth quaternion orientation interpolation with subtle banking roll
       const lookX = THREE.MathUtils.damp(
         finalTargetRef.current.x,
         desiredTarget.x,
-        9,
+        8.5,
         dt
       );
       const lookY = THREE.MathUtils.damp(
         finalTargetRef.current.y,
         desiredTarget.y,
-        9,
+        8.5,
         dt
       );
       const lookZ = THREE.MathUtils.damp(
         finalTargetRef.current.z,
         desiredTarget.z,
-        9,
+        8.5,
         dt
       );
       finalTargetRef.current.set(lookX, lookY, lookZ);
@@ -186,20 +250,30 @@ export const CameraDirector: React.FC = () => {
       _lookMat.lookAt(cam.position, finalTargetRef.current, _up);
       _targetQuat.setFromRotationMatrix(_lookMat);
       const desiredRoll =
-        world.focus.blend > 0.05 ? 0 : pathPose.roll ?? 0;
+        world.focus.blend > 0.05 || studioBlendRef.current > 0.05
+          ? 0
+          : pathPose.roll ?? 0;
       _rollQuat.setFromAxisAngle(_zAxis, desiredRoll);
       _targetQuat.multiply(_rollQuat);
-      cam.quaternion.slerp(_targetQuat, 1 - Math.exp(-10 * dt));
+      cam.quaternion.slerp(_targetQuat, 1 - Math.exp(-9.5 * dt));
 
-      const nextFov = THREE.MathUtils.damp(cam.fov, desiredFov, 7, dt);
+      const nextFov = THREE.MathUtils.damp(cam.fov, desiredFov, 6.8, dt);
       if (Math.abs(nextFov - cam.fov) > 0.01) {
         cam.fov = nextFov;
         cam.updateProjectionMatrix();
       }
     }
 
+    // Dynamic atmospheric fog envelopes isolated rooms smoothly without hard edges
     if (scene.fog instanceof THREE.Fog) {
-      const targetFar = world.progress > 0.95 ? 185 : 125;
+      const targetNear = world.station === 'worlds' ? 22 : 30;
+      const targetFar =
+        world.progress > 0.96
+          ? 185
+          : world.station === 'worlds'
+          ? 76
+          : 115;
+      scene.fog.near = THREE.MathUtils.damp(scene.fog.near, targetNear, 4, dt);
       scene.fog.far = THREE.MathUtils.damp(scene.fog.far, targetFar, 4, dt);
     }
   });

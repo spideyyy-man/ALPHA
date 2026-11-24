@@ -5,18 +5,14 @@ import * as THREE from 'three';
 import { world } from '../../../world/state';
 import { PALETTE } from '../../../world/palette';
 import { QUALITY_PRESETS, QualityTier } from '../../../world/quality';
-import { breakdownPhaseAt } from '../../../world/journey';
-import { HARDWARE_COMPONENTS } from '../../../data/productData';
 import { WorldText } from '../WorldText';
 import { LightShaft } from '../LightShaft';
 import { BlobShadow } from '../BlobShadow';
 import { TransducerModel } from '../../3d/TransducerModel';
-import { HardwareSubsystem } from '../../../types';
+import { getStoneConcreteMaps } from '../../../world/materials/acousticTextures';
 
 interface MonolithHallProps {
   quality: QualityTier;
-  activeSubsystem: HardwareSubsystem;
-  onSelectSubsystem: (sub: HardwareSubsystem) => void;
   soundEnabled: boolean;
   frequency: number;
 }
@@ -26,10 +22,15 @@ function smoothstep(e0: number, e1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/**
+ * ACT 01 & 02 — LUMINOUS ARCHITECTURAL FLAGSHIP CHAMBER
+ * - Centers Monolith 01 immediately at z = 0 with a balanced studio key / fill / dual-rim
+ *   lighting rig and subtle radial atmospheric architectural cyclorama backdrop.
+ * - Eliminates the dark void homepage feel while preserving ALPHA's sculpted dark-luxury mood.
+ * - Cleanly transitions out before Worlds begin (p >= 0.345).
+ */
 export const MonolithHall: React.FC<MonolithHallProps> = ({
   quality,
-  activeSubsystem,
-  onSelectSubsystem,
   soundEnabled,
   frequency,
 }) => {
@@ -38,21 +39,73 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
   const qrdMeshRef = useRef<THREE.InstancedMesh>(null);
   const platformRef = useRef<THREE.Group>(null);
   const keyLightRef = useRef<THREE.SpotLight>(null);
-  const rimLightRef = useRef<THREE.PointLight>(null);
+  const fillLightRef = useRef<THREE.PointLight>(null);
+  const rimLeftRef = useRef<THREE.PointLight>(null);
+  const rimRightRef = useRef<THREE.PointLight>(null);
 
+  const stoneMaps = useMemo(() => getStoneConcreteMaps(), []);
+
+  // Architectural acoustic diffuser ribs along outer walls (far clear at |x| = 11.2)
   const qrdSpecs = useMemo(() => {
     const specs: { x: number; z: number; depth: number; sign: number }[] = [];
-    for (let i = 0; i < 28; i++) {
-      const z = -13.5 + i * 1.0;
-      const depth = (((i * i) % 17) / 17) * 1.6 + 0.3;
-      specs.push({ x: -12, z, depth, sign: 1 });
-      specs.push({ x: 12, z, depth, sign: -1 });
+    for (let i = 0; i < 22; i++) {
+      const z = -9.5 + i * 0.95;
+      const depth = (((i * i) % 13) / 13) * 1.15 + 0.28;
+      specs.push({ x: -11.4, z, depth, sign: 1 });
+      specs.push({ x: 11.4, z, depth, sign: -1 });
     }
     return specs;
   }, []);
 
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
+  // Luminous atmospheric architectural backdrop gradient behind Monolith 01
+  const backdropMaterial = useMemo(() => {
+    return new THREE.ShaderMaterial({
+      side: THREE.FrontSide,
+      uniforms: {
+        uTime: { value: 0 },
+        uReveal: { value: 0 },
+        uInk: { value: new THREE.Color('#090d14') },
+        uSlate: { value: new THREE.Color('#1d273c') },
+        uWarm: { value: new THREE.Color('#4a3420') },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        uniform float uReveal;
+        uniform vec3 uInk;
+        uniform vec3 uSlate;
+        uniform vec3 uWarm;
+        varying vec2 vUv;
+
+        void main() {
+          vec2 c = vUv - vec2(0.5, 0.42);
+          float r = length(c * vec2(1.05, 1.45));
+          float halo = smoothstep(0.76, 0.04, r);
+          float warmCore = smoothstep(0.46, 0.0, length((vUv - vec2(0.5, 0.34)) * vec2(1.1, 1.6)));
+          float ribs = smoothstep(0.92, 1.0, abs(sin(vUv.x * 46.0))) * 0.04 * halo;
+          float breathe = 0.95 + 0.05 * sin(uTime * 0.7);
+
+          vec3 col = mix(uInk, uSlate, halo * (0.72 + 0.18 * uReveal) * breathe);
+          col = mix(col, uWarm, warmCore * (0.48 + 0.2 * uReveal));
+          col += vec3(0.95, 0.76, 0.52) * ribs;
+
+          // Smooth outer vignette blend into world fog/ink
+          float edgeFade = smoothstep(0.5, 0.14, abs(vUv.x - 0.5)) * smoothstep(0.0, 0.16, vUv.y) * smoothstep(1.0, 0.72, vUv.y);
+          gl_FragColor = vec4(mix(uInk, col, edgeFade), 1.0);
+        }
+      `,
+    });
+  }, []);
+
+  // Refined concentric acoustic light ripples on the gallery floor
   const ringsMaterial = useMemo(() => {
     return new THREE.ShaderMaterial({
       transparent: true,
@@ -82,11 +135,12 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
 
         void main() {
           float r = length(vUv - vec2(0.5)) * 2.0;
-          float rings = smoothstep(0.97, 1.0, abs(sin((r * 28.0 - uTime * 1.6) * 3.14159))) * (0.18 + uLevel * 0.6);
-          float kickRing = smoothstep(0.035, 0.0, abs(r - uKickAge * 0.9)) * (1.0 - uKickAge) * 0.85;
-          float fade = smoothstep(1.0, 0.15, r) * smoothstep(0.08, 0.14, r);
-          vec3 col = mix(uSodium, uCobalt, smoothstep(0.15, 0.9, r));
-          float alpha = (rings + kickRing) * fade;
+          float rings = smoothstep(0.978, 1.0, abs(sin((r * 22.0 - uTime * 1.2) * 3.14159))) * (0.14 + uLevel * 0.45);
+          float kickRing = smoothstep(0.032, 0.0, abs(r - uKickAge * 0.9)) * (1.0 - uKickAge) * 0.65;
+          float floorAura = smoothstep(0.56, 0.12, r) * 0.14;
+          float fade = smoothstep(0.98, 0.16, r) * smoothstep(0.11, 0.16, r);
+          vec3 col = mix(uSodium, uCobalt, smoothstep(0.18, 0.85, r));
+          float alpha = (rings + kickRing) * fade + floorAura * smoothstep(0.08, 0.15, r);
           gl_FragColor = vec4(col, alpha);
         }
       `,
@@ -95,122 +149,131 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
 
   useEffect(() => {
     return () => {
+      backdropMaterial.dispose();
       ringsMaterial.dispose();
     };
-  }, [ringsMaterial]);
+  }, [backdropMaterial, ringsMaterial]);
 
   useFrame((state) => {
     const p = world.progress;
-    const isVisible = p < 0.455 || p > 0.96;
+    const isVisible = p < 0.34 || p > 0.96;
     if (groupRef.current) {
       groupRef.current.visible = isVisible;
     }
     if (backdropTextRef.current) {
-      // Hide wall lettering cleanly before visitor enters Going Inside waveguide (p ~ 0.405)
-      backdropTextRef.current.visible = p < 0.405;
+      // Subtle architectural wall watermark stays strictly behind Monolith, hides before world sweep
+      backdropTextRef.current.visible = p < 0.29;
     }
     if (!isVisible) return;
 
     const t = state.clock.getElapsedTime();
-    const kickAge = world.audio.kickAge;
+    const heroReveal = smoothstep(0.02, 0.18, p);
 
     if (!world.reduced) {
       ringsMaterial.uniforms.uTime.value = t;
+      backdropMaterial.uniforms.uTime.value = t;
     }
+    backdropMaterial.uniforms.uReveal.value = heroReveal;
     ringsMaterial.uniforms.uLevel.value = world.audio.level;
-    ringsMaterial.uniforms.uKickAge.value = kickAge;
+    ringsMaterial.uniforms.uKickAge.value = world.audio.kickAge;
 
     if (platformRef.current) {
-      const rise = smoothstep(0.11, 0.21, p);
-      platformRef.current.position.y = -0.25 + rise * 0.25;
+      platformRef.current.position.y = -0.06 + heroReveal * 0.06;
     }
 
     if (qrdMeshRef.current) {
       for (let i = 0; i < qrdSpecs.length; i++) {
         const s = qrdSpecs[i];
         const d = s.depth;
-        dummy.position.set(s.x + s.sign * (d * 0.5), 4.5, s.z);
+        dummy.position.set(s.x + s.sign * (d * 0.5), 4.2, s.z);
         dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(d, 9, 0.48);
+        dummy.scale.set(d, 8.4, 0.44);
         dummy.updateMatrix();
         qrdMeshRef.current.setMatrixAt(i, dummy.matrix);
       }
       qrdMeshRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    const heroReveal = smoothstep(0.11, 0.21, p);
-    const inGoingInside = p >= 0.41 && p <= 0.48;
-    const dimFactor = inGoingInside ? 0.42 : 0.14 + 0.86 * heroReveal;
+    // Immediate luminous product lighting right from p = 0.00 (rises gently on Flagship reveal)
+    const intensityBoost = 0.88 + 0.18 * heroReveal;
     if (keyLightRef.current) {
       keyLightRef.current.intensity = THREE.MathUtils.lerp(
         keyLightRef.current.intensity,
-        42 * dimFactor,
+        66 * intensityBoost,
         0.1
       );
     }
-    if (rimLightRef.current) {
-      rimLightRef.current.intensity = THREE.MathUtils.lerp(
-        rimLightRef.current.intensity,
-        18 * (inGoingInside ? 0.42 : 0.35 + 0.65 * heroReveal),
+    if (fillLightRef.current) {
+      fillLightRef.current.intensity = THREE.MathUtils.lerp(
+        fillLightRef.current.intensity,
+        32 * intensityBoost,
+        0.1
+      );
+    }
+    if (rimLeftRef.current) {
+      rimLeftRef.current.intensity = THREE.MathUtils.lerp(
+        rimLeftRef.current.intensity,
+        28 * intensityBoost,
+        0.1
+      );
+    }
+    if (rimRightRef.current) {
+      rimRightRef.current.intensity = THREE.MathUtils.lerp(
+        rimRightRef.current.intensity,
+        30 * intensityBoost,
         0.1
       );
     }
   });
 
-  const getHeroExplosion = () => {
-    if (world.explosionOverride !== null) return world.explosionOverride;
-    const p = world.progress;
-    const enter = smoothstep(0.245, 0.27, p);
-    const exit = 1 - smoothstep(0.415, 0.455, p);
-    return enter * exit * (0.72 + 0.28 * smoothstep(0.27, 0.38, p));
-  };
-
-  const getScrollHighlightedPart = (): HardwareSubsystem => {
-    const p = world.progress;
-    if (p >= 0.26 && p < 0.41) {
-      const idx = breakdownPhaseAt(p);
-      return HARDWARE_COMPONENTS[idx]?.subsystem ?? 'all';
-    }
-    return 'all';
-  };
-
   const useReflector = QUALITY_PRESETS[quality].reflector;
 
   return (
     <group ref={groupRef}>
+      {/* Reflective Dark Architectural Stone Floor */}
       <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[40, 34]} />
+        <planeGeometry args={[36, 26]} />
         {useReflector ? (
           <MeshReflectorMaterial
-            blur={[0, 0]}
+            blur={[200, 60]}
             resolution={256}
-            mixBlur={0}
-            mixStrength={1.1}
-            roughness={0.75}
+            mixBlur={0.8}
+            mixStrength={1.25}
+            roughness={0.62}
             depthScale={1}
             minDepthThreshold={0.4}
             maxDepthThreshold={1.4}
-            color={PALETTE.ink2}
-            metalness={0.5}
-            mirror={0.35}
+            color="#151b27"
+            metalness={0.58}
+            mirror={0.42}
           />
         ) : (
           <meshStandardMaterial
-            color={PALETTE.ink2}
-            roughness={0.35}
-            metalness={0.6}
+            color="#161d2a"
+            map={stoneMaps.map}
+            roughnessMap={stoneMaps.roughnessMap}
+            normalMap={stoneMaps.normalMap}
+            roughness={0.34}
+            metalness={0.54}
           />
         )}
       </mesh>
 
+      {/* Luminous Atmospheric Architectural Backdrop Wall (eliminates flat black homepage void) */}
+      <mesh position={[0, 4.4, -8.8]} material={backdropMaterial}>
+        <planeGeometry args={[28, 12.5]} />
+      </mesh>
+
+      {/* Architectural Acoustic Floor Wave Rings */}
       <mesh
         position={[0, 0.015, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
         material={ringsMaterial}
       >
-        <planeGeometry args={[30, 30]} />
+        <planeGeometry args={[22, 22]} />
       </mesh>
 
+      {/* Flanking QRD Architectural Acoustic Diffuser Walls */}
       <instancedMesh
         ref={qrdMeshRef}
         args={[undefined, undefined, qrdSpecs.length]}
@@ -218,98 +281,119 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
       >
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial
-          color={PALETTE.graphite}
-          roughness={0.55}
-          metalness={0.45}
+          color="#1c2230"
+          roughness={0.5}
+          metalness={0.48}
         />
       </instancedMesh>
 
+      {/* Sculpted Flagship Dais & Centrally Framed Monolith 01 */}
       <group ref={platformRef}>
-        <mesh position={[0, 0.2, 0]} receiveShadow>
-          <cylinderGeometry args={[3.2, 3.4, 0.4, 64]} />
+        <mesh position={[0, 0.11, 0]} receiveShadow>
+          <cylinderGeometry args={[3.55, 3.8, 0.22, 64]} />
           <meshStandardMaterial
-            color={PALETTE.graphite}
-            roughness={0.35}
-            metalness={0.7}
+            color="#161b25"
+            roughness={0.36}
+            metalness={0.72}
+          />
+        </mesh>
+        <mesh position={[0, 0.29, 0]} receiveShadow>
+          <cylinderGeometry args={[2.85, 3.05, 0.16, 64]} />
+          <meshStandardMaterial
+            color="#1e2431"
+            roughness={0.28}
+            metalness={0.8}
           />
         </mesh>
 
-        <mesh position={[0, 0.41, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[3.05, 0.022, 16, 72]} />
+        {/* Refined Hairline Brass-Sodium Dais Ring */}
+        <mesh position={[0, 0.38, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[2.78, 0.02, 16, 80]} />
           <meshStandardMaterial
             color={PALETTE.sodium}
             emissive={PALETTE.sodium}
-            emissiveIntensity={0.85}
+            emissiveIntensity={1.05}
             toneMapped={false}
           />
         </mesh>
 
-        <BlobShadow position={[0, 0.42, 0]} size={4.2} opacity={0.7} />
+        <BlobShadow position={[0, 0.385, 0]} size={4.2} opacity={0.68} />
 
+        {/* Centrally Framed Flagship Monolith 01 (always cleanly assembled in hero gallery) */}
         <TransducerModel
           finish="titanium"
           grilleMaterial="anodized"
           formFactor="monolith"
-          scale={2}
-          position={[0, 2.55, 0]}
-          getExplosion={getHeroExplosion}
-          explosionScale={2.05}
-          enclosureLift={1.95}
-          diagonalFan
-          getHighlightedPart={getScrollHighlightedPart}
-          interactive={world.station === 'inside'}
-          activeSubsystem={activeSubsystem}
-          onSelectSubsystem={onSelectSubsystem}
+          scale={2.05}
+          position={[0, 2.58, 0]}
+          pointerParallax
           frequency={frequency}
           soundEnabled={soundEnabled}
           isReducedMotion={world.reduced}
         />
       </group>
 
+      {/* Subtle Low-Contrast Architectural Wall Relief (never collides with foreground typography) */}
       <group ref={backdropTextRef}>
-        <WorldText position={[0, 6.6, -15]} fontSize={5.4} color={PALETTE.bone} opacity={0.82}>
-          ALPHA
-        </WorldText>
-
         <WorldText
-          position={[10.4, 5.4, -1]}
-          rotation={[0, -Math.PI / 2, 0]}
-          fontSize={0.78}
-          color={PALETTE.sodium}
-          opacity={0.75}
+          position={[0, 6.45, -8.55]}
+          fontSize={3.6}
+          color="#d9d4cb"
+          letterSpacing={0.14}
+          opacity={0.14}
         >
-          MONOLITH 01
+          ALPHA
         </WorldText>
       </group>
 
+      {/* Subtle Zenith Volumetric Cone Highlighting Monolith 01 */}
       <LightShaft
-        position={[0, 4.8, 0]}
-        scale={[2.2, 1.3, 2.2]}
-        color={PALETTE.sodium}
-        intensity={0.18}
+        position={[0, 5.2, 0]}
+        scale={[2.6, 1.35, 2.6]}
+        color={PALETTE.bone}
+        intensity={0.14}
       />
 
+      {/* Premium 4-Point Product Lighting Rig */}
+      {/* 1. Controlled Warm Key SpotLight */}
       <spotLight
         ref={keyLightRef}
-        position={[4, 11, 6]}
-        angle={0.55}
-        penumbra={0.85}
-        intensity={42}
-        distance={38}
+        position={[4.8, 9.6, 8.2]}
+        angle={0.52}
+        penumbra={0.82}
+        intensity={66}
+        distance={36}
+        color="#fff4e4"
+      />
+      {/* 2. Soft Cool-Bone Front Fill Light (reveals baffle machining, phase plug & woofer cone on Frame 1) */}
+      <pointLight
+        ref={fillLightRef}
+        position={[-4.8, 3.6, 7.6]}
+        intensity={32}
+        distance={24}
+        color="#dce7ff"
+      />
+      {/* 3. Lower Front Modeling Uplight */}
+      <pointLight
+        position={[1.4, 1.65, 5.8]}
+        intensity={22}
+        distance={16}
         color={PALETTE.bone}
       />
+      {/* 4. Sculpted Dual Back-Rim Lights (Cobalt Left + Warm Sodium Right) */}
       <pointLight
-        position={[4.2, 3.8, 6.4]}
-        intensity={24}
-        distance={22}
-        color={PALETTE.bone}
-      />
-      <pointLight
-        ref={rimLightRef}
-        position={[-6, 5, -6]}
-        intensity={18}
-        distance={28}
+        ref={rimLeftRef}
+        position={[-4.8, 4.6, -4.4]}
+        intensity={28}
+        distance={24}
         color={PALETTE.cobalt}
+      />
+      <pointLight
+        ref={rimRightRef}
+        position={[4.8, 4.2, -4.4]}
+        intensity={30}
+        distance={24}
+        color={PALETTE.sodium}
       />
     </group>
   );

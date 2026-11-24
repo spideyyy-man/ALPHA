@@ -1,4 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
+import {
+  Check,
+  RotateCcw,
+  Layers,
+  Eye,
+  BookmarkCheck,
+  Sparkles,
+} from 'lucide-react';
 import {
   FINISH_CONFIGS,
   GRILLE_MATERIALS,
@@ -7,9 +15,12 @@ import {
 import {
   AcousticGrilleMaterial,
   MaterialFinish,
+  ProductItem,
   SpeakerFormFactor,
 } from '../../types';
-import { MagneticButton } from '../ui/MagneticButton';
+import { StudioViewPreset } from '../../world/journey';
+import { acousticEngine } from '../../utils/audioEngine';
+import { KineticText } from '../ui/KineticText';
 
 interface AtelierOverlayProps {
   mode: 'immersive' | 'flow';
@@ -19,15 +30,10 @@ interface AtelierOverlayProps {
   onSelectFinish: (finish: MaterialFinish) => void;
   grilleMaterial: AcousticGrilleMaterial;
   onSelectGrilleMaterial: (grille: AcousticGrilleMaterial) => void;
-  onAddConfiguredToCart: (config: {
-    productId: string;
-    name: string;
-    price: number;
-    finish: MaterialFinish;
-    grilleMaterial: AcousticGrilleMaterial;
-    categoryLabel: string;
-    formFactor: SpeakerFormFactor;
-  }) => void;
+  studioView: StudioViewPreset;
+  onSelectStudioView: (view: StudioViewPreset) => void;
+  onResetRotation: () => void;
+  onInspectProduct: (product: ProductItem) => void;
 }
 
 const ATELIER_MODELS: {
@@ -67,6 +73,14 @@ const ATELIER_MODELS: {
   },
 ];
 
+const VIEW_PRESETS: { id: StudioViewPreset; label: string }[] = [
+  { id: 'hero', label: 'Front' },
+  { id: 'angle', label: '3/4 Profile' },
+  { id: 'driver', label: 'Driver Macro' },
+  { id: 'rear', label: 'Rear I/O' },
+  { id: 'cutaway', label: 'Cutaway' },
+];
+
 export const AtelierOverlay: React.FC<AtelierOverlayProps> = ({
   mode,
   formFactor,
@@ -75,11 +89,22 @@ export const AtelierOverlay: React.FC<AtelierOverlayProps> = ({
   onSelectFinish,
   grilleMaterial,
   onSelectGrilleMaterial,
-  onAddConfiguredToCart,
+  studioView,
+  onSelectStudioView,
+  onResetRotation,
+  onInspectProduct,
 }) => {
+  const [activeTab, setActiveTab] = useState<'appearance' | 'architecture'>(
+    'appearance'
+  );
+  const [savedCode, setSavedCode] = useState<string | null>(null);
+
   const selectedModel =
     ATELIER_MODELS.find((m) => m.formFactor === formFactor) ??
     ATELIER_MODELS[0];
+  const catalogProduct =
+    ALPHA_PRODUCTS.find((p) => p.id === selectedModel.productId) ??
+    ALPHA_PRODUCTS[0];
   const selectedFinish =
     FINISH_CONFIGS.find((f) => f.id === currentFinish) ?? FINISH_CONFIGS[0];
   const selectedGrille =
@@ -87,23 +112,28 @@ export const AtelierOverlay: React.FC<AtelierOverlayProps> = ({
     GRILLE_MATERIALS[0];
 
   const totalPrice = selectedModel.basePrice + selectedGrille.priceDelta;
+  const buildCode = `${catalogProduct.sku}-${selectedFinish.id
+    .slice(0, 3)
+    .toUpperCase()}-${selectedGrille.id.slice(0, 3).toUpperCase()}`;
 
-  const handleAdd = () => {
-    const product = ALPHA_PRODUCTS.find((p) => p.id === selectedModel.productId);
-    onAddConfiguredToCart({
-      productId: selectedModel.productId,
-      name: product?.name ?? selectedModel.name,
-      price: totalPrice,
-      finish: currentFinish,
-      grilleMaterial,
-      categoryLabel: selectedModel.categoryLabel,
-      formFactor: selectedModel.formFactor,
-    });
+  const handleSaveBuild = () => {
+    acousticEngine.playClick(720);
+    setSavedCode(buildCode);
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(
+          `${selectedModel.name} | ${selectedFinish.name} | ${selectedGrille.name} | $${totalPrice} (${buildCode})`
+        )
+        .catch(() => {});
+    }
+    window.setTimeout(() => {
+      setSavedCode((curr) => (curr === buildCode ? null : curr));
+    }, 2800);
   };
 
   const wrapperClass =
     mode === 'immersive'
-      ? 'fixed inset-0 flex flex-col justify-end md:justify-center items-start md:items-end px-4 sm:px-10 lg:px-14 pb-5 md:pt-14 md:pb-0 pointer-events-none opacity-0 invisible'
+      ? 'fixed inset-0 flex flex-col justify-end md:justify-between px-4 sm:px-8 lg:px-12 pt-20 pb-4 md:pb-6 pointer-events-none opacity-0 invisible'
       : 'relative min-h-screen flex flex-col justify-center px-5 sm:px-10 lg:px-16 py-20 border-t border-[#f1ece2]/10';
 
   return (
@@ -111,148 +141,383 @@ export const AtelierOverlay: React.FC<AtelierOverlayProps> = ({
       {mode === 'immersive' && (
         <div
           aria-hidden="true"
-          className="md:hidden fixed inset-x-0 bottom-0 h-[44vh] bg-gradient-to-t from-[#0b0e13] via-[#0b0e13]/92 to-transparent pointer-events-none -z-10"
+          className="md:hidden fixed inset-x-0 bottom-0 h-[46vh] bg-gradient-to-t from-[#0b0e13] via-[#0b0e13]/94 to-transparent pointer-events-none -z-10"
         />
       )}
 
-      <div
-        className="w-full md:w-[365px] glass-panel rounded-2xl p-3.5 sm:p-5 flex flex-col pointer-events-auto max-h-[43vh] md:max-h-[86vh]"
-        data-lenis-prevent
-      >
-        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-2 sm:space-y-2.5">
-          <div>
-            <div className="mono-label text-[10px] text-[#f2a33a]">BESPOKE STUDIO</div>
-            <h2
-              data-split
-              className="font-bold uppercase tracking-[-0.025em] text-[#f1ece2] mt-0.5 text-xl sm:text-3xl leading-none"
-            >
-              Make it yours.
-            </h2>
-          </div>
-
-        {/* 1. Architecture Selector */}
-        <div className="space-y-1.5">
-          <div className="mono-label text-[10px] text-[#f1ece2]/55">
-            ARCHITECTURE
-          </div>
-          <div className="grid grid-cols-2 gap-1.5">
-            {ATELIER_MODELS.map((m) => {
-              const active = m.formFactor === formFactor;
-              return (
-                <button
-                  key={m.formFactor}
-                  type="button"
-                  data-testid={`config-model-${m.formFactor}`}
-                  aria-pressed={active}
-                  onClick={() => onSelectFormFactor(m.formFactor)}
-                  className={`px-2.5 py-1.5 rounded-xl border text-left whitespace-nowrap transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[#f1ece2] text-[#0b0e13] border-[#f1ece2]'
-                      : 'bg-[#0b0e13]/50 text-[#f1ece2]/80 border-[#f1ece2]/12 hover:border-[#f1ece2]/40'
-                  }`}
-                >
-                  <div className="text-xs font-bold">{m.name}</div>
-                  <div className="mono-label text-[9px] opacity-70">
-                    ${m.basePrice}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* 2. Anodized Finish Swatches */}
-        <div className="space-y-1">
-          <div className="mono-label text-[10px] text-[#f1ece2]/55">
-            ANODIZED FINISH
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5 pb-0.5">
-            {FINISH_CONFIGS.map((f) => {
-              const active = f.id === currentFinish;
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  data-testid={`finish-${f.id}`}
-                  aria-pressed={active}
-                  aria-label={f.name}
-                  onClick={() => onSelectFinish(f.id)}
-                  className={`flex items-center gap-2 px-2.5 py-1 rounded-full border whitespace-nowrap transition-all cursor-pointer ${
-                    active
-                      ? 'border-[#f2a33a] bg-[#f2a33a]/15 text-[#f1ece2]'
-                      : 'border-[#f1ece2]/15 text-[#f1ece2]/75 hover:border-[#f1ece2]/40'
-                  }`}
-                >
-                  <span
-                    className="w-3 h-3 rounded-full border border-white/25"
-                    style={{ backgroundColor: f.primaryColor }}
-                  />
-                  <span className="mono-label text-[10px]">{f.name}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* 3. Acoustic Grille */}
-        <div className="space-y-1.5">
-          <div className="mono-label text-[10px] text-[#f1ece2]/55">
-            ACOUSTIC GRILLE
-          </div>
-          <div className="flex flex-col gap-1">
-            {GRILLE_MATERIALS.map((g) => {
-              const active = g.id === grilleMaterial;
-              return (
-                <button
-                  key={g.id}
-                  type="button"
-                  data-testid={`grille-${g.id}`}
-                  aria-pressed={active}
-                  onClick={() => onSelectGrilleMaterial(g.id)}
-                  className={`flex items-center justify-between gap-3 px-3 py-1.5 rounded-xl border text-left whitespace-nowrap transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[#4a7cf0]/20 border-[#4a7cf0] text-[#f1ece2]'
-                      : 'bg-[#0b0e13]/45 border-[#f1ece2]/12 text-[#f1ece2]/75 hover:border-[#f1ece2]/35'
-                  }`}
-                >
-                  <span className="text-xs font-medium">{g.name}</span>
-                  <span className="mono-label text-[10px] text-[#f2a33a]">
-                    {g.priceDelta > 0 ? `+$${g.priceDelta}` : 'INCLUDED'}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          </div>
-        </div>
-
-        {/* Summary & Add to Bag (Pinned Bottom Bar so CTA never clips on mobile) */}
-        <div className="shrink-0 pt-2.5 mt-2 border-t border-[#f1ece2]/12 space-y-1.5 sm:space-y-2.5">
-          <div
-            data-testid="config-summary-text"
-            className="mono-label text-[10px] text-[#f1ece2]/75 leading-relaxed"
-          >
-            {`${selectedModel.name} — ${selectedFinish.name} · ${selectedGrille.name}`}
-          </div>
-
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <div className="mono-label text-[9px] text-[#f1ece2]/45">
-                BESPOKE TOTAL
+      {/* Main Responsive Studio Composition: Left Open Product Lab + Right Control Console */}
+      <div className="flex-1 flex flex-col md:flex-row items-stretch md:items-center justify-end md:justify-between gap-4 min-h-0">
+        {/* Desktop Left Floating Studio Camera & Angle Laboratory Controls */}
+        {mode === 'immersive' && (
+          <div className="hidden md:flex flex-col justify-between self-stretch py-2 pointer-events-none">
+            <div className="space-y-1">
+              <div className="mono-label text-[10px] text-[#f2a33a] tracking-[0.2em]">
+                05 / BESPOKE DESIGN LAB
               </div>
-              <div className="text-2xl font-bold text-[#f1ece2]">
-                ${totalPrice}
-              </div>
+              <KineticText
+                text="Studio"
+                mode="precision"
+                as="h2"
+                className="display-l text-[#f1ece2]"
+                scrollControlled
+              />
+              <p className="mono-label text-[10px] text-[#f1ece2]/50">
+                {`${selectedFinish.code} · DRAG STAGE TO ORBIT`}
+              </p>
             </div>
 
-            <MagneticButton
-              variant="primary"
-              showArrow
-              onClick={handleAdd}
-              data-testid="configurator-add-cart"
+            {/* Bottom-Left Studio Camera View Switcher */}
+            <div className="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+              <div className="glass-panel rounded-full p-1 flex items-center gap-1">
+                {VIEW_PRESETS.map((preset) => {
+                  const active = studioView === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      data-testid={`studio-view-${preset.id}`}
+                      aria-pressed={active}
+                      onClick={() => {
+                        acousticEngine.playClick(580);
+                        onSelectStudioView(preset.id);
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full mono-label text-[10px] transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#f1ece2] text-[#0b0e13] font-semibold'
+                          : 'text-[#f1ece2]/72 hover:text-[#f1ece2]'
+                      }`}
+                    >
+                      {preset.id === 'cutaway' && (
+                        <Layers className="w-3 h-3" />
+                      )}
+                      <span>{preset.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                data-testid="studio-reset-view"
+                onClick={() => {
+                  acousticEngine.playClick(460);
+                  onResetRotation();
+                  onSelectStudioView('hero');
+                }}
+                aria-label="Reset Studio Camera"
+                className="p-2.5 rounded-full glass-panel text-[#f1ece2]/75 hover:text-[#f2a33a] hover:border-[#f2a33a]/50 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Right Bespoke Configuration Console (Grouped Appearance vs Architecture) */}
+        <div
+          className="w-full md:w-[376px] glass-panel rounded-2xl p-4 sm:p-5 flex flex-col pointer-events-auto max-h-[46vh] md:max-h-[82vh]"
+          data-lenis-prevent
+        >
+          {/* Console Header + Mobile Camera View Strip */}
+          <div className="shrink-0 space-y-2.5 pb-3 border-b border-[#f1ece2]/10">
+            <div className="flex items-baseline justify-between gap-2">
+              <div>
+                <div className="mono-label text-[10px] text-[#f2a33a]">
+                  BESPOKE STUDIO
+                </div>
+                <h2 className="font-display font-bold uppercase tracking-[-0.025em] text-[#f1ece2] text-lg sm:text-2xl leading-none mt-0.5">
+                  Configure Build
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => onInspectProduct(catalogProduct)}
+                data-testid="studio-full-specs"
+                className="inline-flex items-center gap-1 mono-label text-[10px] text-[#f1ece2]/65 hover:text-[#f2a33a] transition-colors cursor-pointer"
+              >
+                <Eye className="w-3 h-3" />
+                <span>SPECS</span>
+              </button>
+            </div>
+
+            {/* Mobile View Preset Pills */}
+            {mode === 'immersive' && (
+              <div className="flex md:hidden items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+                {VIEW_PRESETS.map((preset) => {
+                  const active = studioView === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => onSelectStudioView(preset.id)}
+                      className={`px-2.5 py-1 rounded-full mono-label text-[9px] whitespace-nowrap border cursor-pointer ${
+                        active
+                          ? 'bg-[#f1ece2] text-[#0b0e13] border-[#f1ece2] font-semibold'
+                          : 'border-[#f1ece2]/15 text-[#f1ece2]/70'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Clear Distinction: Appearance vs Technical Architecture */}
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#090c12]/80 border border-[#f1ece2]/10">
+              <button
+                type="button"
+                data-testid="studio-tab-appearance"
+                aria-pressed={activeTab === 'appearance'}
+                onClick={() => setActiveTab('appearance')}
+                className={`py-1.5 rounded-lg mono-label text-[10px] transition-colors cursor-pointer ${
+                  activeTab === 'appearance'
+                    ? 'bg-[#f1ece2] text-[#0b0e13] font-semibold'
+                    : 'text-[#f1ece2]/65 hover:text-[#f1ece2]'
+                }`}
+              >
+                Appearance
+              </button>
+              <button
+                type="button"
+                data-testid="studio-tab-architecture"
+                aria-pressed={activeTab === 'architecture'}
+                onClick={() => setActiveTab('architecture')}
+                className={`py-1.5 rounded-lg mono-label text-[10px] transition-colors cursor-pointer ${
+                  activeTab === 'architecture'
+                    ? 'bg-[#f1ece2] text-[#0b0e13] font-semibold'
+                    : 'text-[#f1ece2]/65 hover:text-[#f1ece2]'
+                }`}
+              >
+                Architecture
+              </button>
+            </div>
+          </div>
+
+          {/* Scrollable Tab Body */}
+          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar py-3 space-y-4">
+            {activeTab === 'appearance' ? (
+              <>
+                {/* 1. Tactile Anodized Finish Swatches */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="mono-label text-[10px] text-[#f1ece2]/55">
+                      ANODIZED FINISH
+                    </span>
+                    <span className="mono-label text-[9px] text-[#f2a33a]">
+                      {selectedFinish.code}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-1.5">
+                    {FINISH_CONFIGS.map((f) => {
+                      const active = f.id === currentFinish;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          data-testid={`finish-${f.id}`}
+                          aria-pressed={active}
+                          onClick={() => {
+                            acousticEngine.playClick(620);
+                            onSelectFinish(f.id);
+                          }}
+                          className={`flex items-center justify-between gap-3 px-3 py-2 rounded-xl border text-left transition-all cursor-pointer ${
+                            active
+                              ? 'border-[#f2a33a] bg-[#f2a33a]/12 text-[#f1ece2]'
+                              : 'border-[#f1ece2]/10 bg-[#0b0e13]/50 text-[#f1ece2]/75 hover:border-[#f1ece2]/35'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className="w-5 h-5 rounded-full border border-white/25 shrink-0 shadow-inner"
+                              style={{
+                                background: `linear-gradient(135deg, ${f.primaryColor} 0%, ${f.coreColor} 100%)`,
+                              }}
+                            />
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold truncate">
+                                {f.name}
+                              </div>
+                              <div className="hidden sm:block text-[10px] text-[#f1ece2]/50 truncate">
+                                {f.subtitle}
+                              </div>
+                            </div>
+                          </div>
+                          {active && (
+                            <Check className="w-3.5 h-3.5 text-[#f2a33a] shrink-0" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 2. Acoustic Grille Faceplate */}
+                <div className="space-y-2">
+                  <div className="mono-label text-[10px] text-[#f1ece2]/55">
+                    ACOUSTIC GRILLE
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    {GRILLE_MATERIALS.map((g) => {
+                      const active = g.id === grilleMaterial;
+                      return (
+                        <button
+                          key={g.id}
+                          type="button"
+                          data-testid={`grille-${g.id}`}
+                          aria-pressed={active}
+                          onClick={() => {
+                            acousticEngine.playClick(540);
+                            onSelectGrilleMaterial(g.id);
+                          }}
+                          className={`flex items-center justify-between gap-3 px-3 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#4a7cf0]/18 border-[#4a7cf0] text-[#f1ece2]'
+                              : 'bg-[#0b0e13]/45 border-[#f1ece2]/12 text-[#f1ece2]/75 hover:border-[#f1ece2]/35'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-medium truncate">
+                              {g.name}
+                            </div>
+                            <div className="hidden sm:block text-[10px] text-[#f1ece2]/50 truncate">
+                              {g.subtitle}
+                            </div>
+                          </div>
+                          <span className="mono-label text-[10px] text-[#f2a33a] shrink-0">
+                            {g.priceDelta > 0 ? `+$${g.priceDelta}` : 'STD'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                {/* 3. Speaker Architecture Selection */}
+                <div className="space-y-2">
+                  <div className="mono-label text-[10px] text-[#f1ece2]/55">
+                    CHASSIS ARCHITECTURE
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {ATELIER_MODELS.map((m) => {
+                      const active = m.formFactor === formFactor;
+                      return (
+                        <button
+                          key={m.formFactor}
+                          type="button"
+                          data-testid={`config-model-${m.formFactor}`}
+                          aria-pressed={active}
+                          onClick={() => {
+                            acousticEngine.playClick(600);
+                            onSelectFormFactor(m.formFactor);
+                          }}
+                          className={`px-3 py-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#f1ece2] text-[#0b0e13] border-[#f1ece2]'
+                              : 'bg-[#0b0e13]/55 text-[#f1ece2]/80 border-[#f1ece2]/12 hover:border-[#f1ece2]/40'
+                          }`}
+                        >
+                          <div className="font-display text-xs font-bold leading-snug">
+                            {m.name}
+                          </div>
+                          <div className="mono-label text-[9px] opacity-70 mt-0.5">
+                            ${m.basePrice} · {m.categoryLabel.split(' ')[0]}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Verified Technical Architecture Profile */}
+                <div className="p-3.5 rounded-xl bg-[#090c12]/70 border border-[#f1ece2]/10 space-y-2.5">
+                  <div className="mono-label text-[10px] text-[#4a7cf0]">
+                    TECHNICAL SPECIFICATION · {catalogProduct.sku}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5 text-xs">
+                    <div>
+                      <div className="mono-label text-[9px] text-[#f1ece2]/45">
+                        OUTPUT
+                      </div>
+                      <div className="text-[#f1ece2] font-medium mt-0.5">
+                        {catalogProduct.powerOutput}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="mono-label text-[9px] text-[#f1ece2]/45">
+                        RESPONSE
+                      </div>
+                      <div className="text-[#f1ece2] font-medium mt-0.5">
+                        {catalogProduct.frequencyResponse}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="mono-label text-[9px] text-[#f1ece2]/45">
+                        ENCLOSURE
+                      </div>
+                      <div className="text-[#f1ece2] font-medium mt-0.5">
+                        {catalogProduct.dimensions}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="mono-label text-[9px] text-[#f1ece2]/45">
+                        MASS
+                      </div>
+                      <div className="text-[#f1ece2] font-medium mt-0.5">
+                        {catalogProduct.weight}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Pinned Bespoke Build Summary & Save Spec Action (Extensible, Zero Bag Clutter) */}
+          <div className="shrink-0 pt-3 border-t border-[#f1ece2]/12 space-y-2">
+            <div
+              data-testid="config-summary-text"
+              className="mono-label text-[10px] text-[#f1ece2]/75 leading-relaxed truncate"
             >
-              Add custom build
-            </MagneticButton>
+              {`${selectedModel.name} — ${selectedFinish.name} · ${selectedGrille.name}`}
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="mono-label text-[9px] text-[#f1ece2]/45 truncate">
+                  {`BUILD · ${buildCode}`}
+                </div>
+                <div className="font-display text-2xl font-bold text-[#f1ece2] leading-tight">
+                  ${totalPrice}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                data-testid="studio-save-build"
+                onClick={handleSaveBuild}
+                className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full mono-label text-[10px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  savedCode
+                    ? 'bg-[#34d399] text-[#0b0e13]'
+                    : 'bg-[#f1ece2] text-[#0b0e13] hover:bg-[#f2a33a]'
+                }`}
+              >
+                {savedCode ? (
+                  <>
+                    <BookmarkCheck className="w-3.5 h-3.5" />
+                    <span>Build Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Save Build</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       </div>

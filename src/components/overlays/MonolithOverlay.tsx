@@ -1,18 +1,21 @@
 import React from 'react';
+import { Sliders, Layers } from 'lucide-react';
 import { ALPHA_PRODUCTS } from '../../data/productData';
 import { MagneticButton } from '../ui/MagneticButton';
-import { StationId } from '../../world/journey';
+import { KineticText } from '../ui/KineticText';
 
 interface MonolithOverlayProps {
   mode: 'immersive' | 'flow';
-  onAddMonolith: () => void;
-  onGoToStation: (id: StationId) => void;
+  onInspectCutaway: () => void;
+  onCustomizeInStudio: () => void;
+  onInspectFullSpecs: () => void;
 }
 
 export const MonolithOverlay: React.FC<MonolithOverlayProps> = ({
   mode,
-  onAddMonolith,
-  onGoToStation,
+  onInspectCutaway,
+  onCustomizeInStudio,
+  onInspectFullSpecs,
 }) => {
   const monolith = ALPHA_PRODUCTS[0]; // alpha-monolith-01
 
@@ -26,77 +29,95 @@ export const MonolithOverlay: React.FC<MonolithOverlayProps> = ({
       {mode === 'immersive' && (
         <div
           aria-hidden="true"
-          className="md:hidden fixed inset-x-0 bottom-0 h-[46vh] bg-gradient-to-t from-[#0b0e13] via-[#0b0e13]/90 to-transparent pointer-events-none -z-10"
+          className="md:hidden fixed inset-x-0 bottom-0 h-[46vh] bg-gradient-to-t from-[#0b0e13] via-[#0b0e13]/92 to-transparent pointer-events-none -z-10"
         />
       )}
 
-      <div className="max-w-md space-y-2.5 sm:space-y-4 pointer-events-auto">
-        <div className="mono-label text-[#f2a33a]">FLAGSHIP SERIES</div>
+      <div className="max-w-[410px] space-y-3.5 sm:space-y-4 pointer-events-auto">
+        <div className="mono-label text-[#f2a33a] tracking-[0.2em]">
+          02 / FLAGSHIP REFERENCE
+        </div>
 
         <div>
-          <h2 data-split className="display-l text-[#f1ece2]">
-            Monolith 01
-          </h2>
-          <p className="serif-accent text-xl sm:text-2xl text-[#f1ece2]/80 mt-1">
-            Machined aluminium that moves a room.
+          <KineticText
+            text="Monolith 01"
+            mode="weight"
+            as="h2"
+            className="display-l text-[#f1ece2]"
+            scrollControlled
+          />
+          <p className="serif-accent text-xl sm:text-2xl text-[#f1ece2]/85 mt-1">
+            Mass shaped to vanish.
           </p>
         </div>
 
-        {/* Product Spec Facts */}
-        <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 pt-3 border-t border-[#f1ece2]/10">
+        <p className="body text-[#f1ece2]/72">
+          Extruded from a single block of recycled aluminum with opposing
+          force-cancelling bass radiators—36 Hz authority without cabinet rattle.
+        </p>
+
+        {/* Three Curated Engineering Anchors (Verified Catalog Data) */}
+        <div className="grid grid-cols-3 gap-3 pt-3 border-t border-[#f1ece2]/12">
           <div>
-            <div className="mono-label text-[10px] text-[#f1ece2]/45">OUTPUT</div>
-            <div className="text-xs sm:text-sm font-medium text-[#f1ece2] mt-0.5">
-              {monolith.powerOutput}
+            <div className="mono-label text-[9px] text-[#f1ece2]/45">OUTPUT</div>
+            <div className="text-xs sm:text-sm font-semibold text-[#f1ece2] mt-0.5">
+              320W Bi-Amp
             </div>
           </div>
           <div>
-            <div className="mono-label text-[10px] text-[#f1ece2]/45">RESPONSE</div>
-            <div className="text-xs sm:text-sm font-medium text-[#f1ece2] mt-0.5">
-              {monolith.frequencyResponse}
+            <div className="mono-label text-[9px] text-[#f1ece2]/45">RANGE</div>
+            <div className="text-xs sm:text-sm font-semibold text-[#f1ece2] mt-0.5">
+              36 Hz–24 kHz
             </div>
           </div>
           <div>
-            <div className="mono-label text-[10px] text-[#f1ece2]/45">WIRELESS</div>
-            <div className="text-xs sm:text-sm font-medium text-[#f1ece2] mt-0.5">
-              Wi-Fi 6 · AirPlay 2 · BT 5.4
-            </div>
-          </div>
-          <div>
-            <div className="mono-label text-[10px] text-[#f1ece2]/45">POWER</div>
-            <div className="text-xs sm:text-sm font-medium text-[#f1ece2] mt-0.5">
-              {monolith.batteryLife}
+            <div className="mono-label text-[9px] text-[#f1ece2]/45">AUTONOMY</div>
+            <div className="text-xs sm:text-sm font-semibold text-[#f1ece2] mt-0.5">
+              18h / AC
             </div>
           </div>
         </div>
 
-        {/* Price & Actions */}
-        <div className="flex items-baseline gap-3 pt-1">
-          <span className="text-2xl font-bold text-[#f1ece2]">
-            ${monolith.price}
-          </span>
-          {monolith.compareAtPrice && (
-            <span className="mono-label text-xs text-[#f1ece2]/40 line-through">
-              ${monolith.compareAtPrice}
+        {/* Price + Discovery & Studio Actions (No Bag UI) */}
+        <div className="flex items-center justify-between pt-1">
+          <div className="flex items-baseline gap-2.5">
+            <span className="text-2xl font-display font-bold text-[#f1ece2]">
+              ${monolith.price}
             </span>
-          )}
+            {monolith.compareAtPrice && (
+              <span className="mono-label text-xs text-[#f1ece2]/38 line-through">
+                ${monolith.compareAtPrice}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onInspectFullSpecs}
+            data-testid="monolith-specs-btn"
+            className="mono-label text-[10px] text-[#f2a33a] hover:text-[#f1ece2] transition-colors cursor-pointer"
+          >
+            FULL SPECS →
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
           <MagneticButton
             variant="primary"
             showArrow
-            onClick={onAddMonolith}
-            data-testid="monolith-add-cart"
+            onClick={onCustomizeInStudio}
+            data-testid="monolith-studio-btn"
           >
-            {`Add to bag — $${monolith.price}`}
+            <Sliders className="w-3.5 h-3.5" />
+            <span>Configure in Studio</span>
           </MagneticButton>
+
           <MagneticButton
             variant="ghost"
-            onClick={() => onGoToStation('inside')}
-            data-testid="monolith-look-inside"
+            onClick={onInspectCutaway}
+            data-testid="monolith-cutaway-btn"
           >
-            Explore 5 parts
+            <Layers className="w-3.5 h-3.5" />
+            <span>Internal Cutaway</span>
           </MagneticButton>
         </div>
       </div>

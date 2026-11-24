@@ -1,7 +1,8 @@
 import React from 'react';
-import { Eye, ShoppingBag } from 'lucide-react';
+import { Eye, Compass } from 'lucide-react';
 import { ALPHA_PRODUCTS } from '../../data/productData';
 import { ProductItem } from '../../types';
+import { KineticText } from '../ui/KineticText';
 
 export interface PersonaWorldSpec {
   id: 'explorer' | 'creator' | 'social' | 'sanctuary';
@@ -15,29 +16,29 @@ export const PERSONA_WORLDS: PersonaWorldSpec[] = [
   {
     id: 'explorer',
     title: 'The Explorer',
-    setting: 'Coastal Overlook · Camp Bench',
-    story: 'Built for spray, granite, and unhurried miles beyond power outlets.',
+    setting: 'Coastal Granite Overlook',
+    story: 'Sealed aluminum built for salt spray, granite ridges, and miles beyond power.',
     productIds: ['alpha-nomad-pro', 'alpha-pulse-mini'],
   },
   {
     id: 'creator',
     title: 'The Creator',
-    setting: 'Midnight Drafting & Vinyl Loft',
-    story: 'Calibrated stereo precision between spinning vinyl and ink sketches.',
+    setting: 'Midnight Drafting Loft',
+    story: 'Phase-coherent stereo imaging balanced between vinyl grooves and ink work.',
     productIds: ['alpha-studio-duo', 'alpha-iso-dock'],
   },
   {
     id: 'social',
     title: 'The Social One',
     setting: 'Twilight Rooftop Terrace',
-    story: '800W of open-air headroom carrying from fire-bowl conversation into set time.',
+    story: '800W of composed headroom carrying open-air evenings from firelight to set time.',
     productIds: ['alpha-titan-800'],
   },
   {
     id: 'sanctuary',
     title: 'The Sanctuary Builder',
     setting: 'Home Cinema Sanctuary',
-    story: 'Eleven Atmos channels and 22 Hz force-cancelling weight anchored in quiet design.',
+    story: 'Eleven Atmos channels and 22 Hz weight anchored in quiet architectural warmth.',
     productIds: ['alpha-arc-atmos', 'alpha-terra-sub'],
   },
 ];
@@ -46,7 +47,7 @@ interface WorldsOverlayProps {
   mode: 'immersive' | 'flow';
   worldPhase: number; // 0..3
   onGoToWorld: (phaseIdx: number) => void;
-  onAddToCart: (product: ProductItem) => void;
+  onLocateInPlaza: (productIndex: number) => void;
   onInspectProduct: (product: ProductItem) => void;
 }
 
@@ -54,12 +55,13 @@ export const WorldsOverlay: React.FC<WorldsOverlayProps> = ({
   mode,
   worldPhase,
   onGoToWorld,
-  onAddToCart,
+  onLocateInPlaza,
   onInspectProduct,
 }) => {
   const active = PERSONA_WORLDS[worldPhase] ?? PERSONA_WORLDS[0];
   const primaryProduct =
     ALPHA_PRODUCTS.find((p) => p.id === active.productIds[0]) ?? ALPHA_PRODUCTS[1];
+  const primaryIndex = ALPHA_PRODUCTS.findIndex((p) => p.id === primaryProduct.id);
   const secondaryProduct = active.productIds[1]
     ? ALPHA_PRODUCTS.find((p) => p.id === active.productIds[1])
     : null;
@@ -79,11 +81,11 @@ export const WorldsOverlay: React.FC<WorldsOverlayProps> = ({
       )}
 
       <div className="max-w-[1440px] mx-auto w-full flex flex-col md:flex-row md:items-end justify-between gap-2.5 md:gap-4">
-        {/* Compact Side World Story & Step Switcher */}
+        {/* Compact Side World Story & Step Switcher with Directional Glide Kinetic Title */}
         <div className="glass-panel rounded-2xl p-3.5 sm:p-5 max-w-md space-y-2 md:space-y-3 pointer-events-auto">
           <div className="flex items-center justify-between gap-2">
             <span className="mono-label text-[9px] sm:text-[10px] text-[#4a7cf0] truncate">
-              {active.setting}
+              {`03 / WORLDS · ${active.setting}`}
             </span>
             <div className="flex items-center gap-1 shrink-0">
               {PERSONA_WORLDS.map((w, idx) => (
@@ -106,33 +108,35 @@ export const WorldsOverlay: React.FC<WorldsOverlayProps> = ({
           </div>
 
           <div>
-            <h2
-              data-testid="world-title"
-              className="text-lg sm:text-2xl font-bold text-[#f1ece2]"
-            >
-              {active.title}
-            </h2>
-            <p className="hidden sm:block text-xs sm:text-sm text-[#f1ece2]/72 mt-1 leading-relaxed">
+            <KineticText
+              text={active.title}
+              mode="glide"
+              as="h2"
+              scrollKey={active.id}
+              dataTestId="world-title"
+              className="display-m text-[#f1ece2]"
+            />
+            <p className="hidden sm:block body text-xs sm:text-sm text-[#f1ece2]/72 mt-1">
               {active.story}
             </p>
           </div>
         </div>
 
-        {/* Inline Product Context Chips (using verified catalog specs) */}
+        {/* Inline Product Context Card (Discovery + Inspection, Zero Bag Clutter) */}
         <div className="glass-panel rounded-2xl p-3 sm:p-4 max-w-sm w-full space-y-2 pointer-events-auto">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="hidden sm:block mono-label text-[10px] text-[#f2a33a]">
                 {primaryProduct.categoryLabel}
               </div>
-              <div className="text-sm sm:text-base font-bold text-[#f1ece2] truncate">
+              <div className="font-display text-sm sm:text-base font-bold text-[#f1ece2] truncate">
                 {primaryProduct.name}
               </div>
               <div className="text-[11px] text-[#f1ece2]/60 truncate">
                 {primaryProduct.shortSpec}
               </div>
             </div>
-            <div className="font-bold text-sm sm:text-base text-[#f1ece2] shrink-0">
+            <div className="font-display font-bold text-sm sm:text-base text-[#f1ece2] shrink-0">
               ${primaryProduct.price}
             </div>
           </div>
@@ -140,7 +144,8 @@ export const WorldsOverlay: React.FC<WorldsOverlayProps> = ({
           {secondaryProduct && (
             <div className="hidden sm:flex text-[11px] text-[#f1ece2]/65 pt-1.5 border-t border-[#f1ece2]/10 items-center justify-between gap-2">
               <span className="truncate">
-                Paired in space: <strong className="text-[#f1ece2]">{secondaryProduct.name}</strong>
+                Paired in space:{' '}
+                <strong className="text-[#f1ece2]">{secondaryProduct.name}</strong>
               </span>
               <span className="mono-label text-[10px] text-[#f2a33a] shrink-0">
                 ${secondaryProduct.price}
@@ -153,19 +158,19 @@ export const WorldsOverlay: React.FC<WorldsOverlayProps> = ({
               type="button"
               data-testid="world-inspect-product"
               onClick={() => onInspectProduct(primaryProduct)}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full border border-[#f1ece2]/20 mono-label text-[10px] text-[#f1ece2] hover:border-[#f2a33a] cursor-pointer"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full border border-[#f1ece2]/20 mono-label text-[10px] text-[#f1ece2] hover:border-[#f2a33a] transition-colors cursor-pointer"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>Specs</span>
             </button>
             <button
               type="button"
-              data-testid="world-add-cart"
-              onClick={() => onAddToCart(primaryProduct)}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-[#f1ece2] text-[#0b0e13] hover:bg-[#f2a33a] mono-label text-[10px] font-medium cursor-pointer"
+              data-testid="world-locate-3d"
+              onClick={() => onLocateInPlaza(primaryIndex)}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-[#f1ece2] text-[#0b0e13] hover:bg-[#f2a33a] mono-label text-[10px] font-medium transition-colors cursor-pointer"
             >
-              <ShoppingBag className="w-3.5 h-3.5" />
-              <span>{`Add · $${primaryProduct.price}`}</span>
+              <Compass className="w-3.5 h-3.5" />
+              <span>Inspect in 3D</span>
             </button>
           </div>
         </div>
