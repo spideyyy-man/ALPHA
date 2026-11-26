@@ -1,5 +1,5 @@
 import React, { useState, Suspense, useEffect, useRef, useMemo } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import {
   PerformanceMonitor,
   Environment,
@@ -142,6 +142,34 @@ const AtmosphericHorizon: React.FC<{ quality: QualityTier }> = ({ quality }) => 
   );
 };
 
+const DragMomentumDriver: React.FC<{
+  dragRotationRef: React.MutableRefObject<{ x: number; y: number }>;
+  dragVelocityRef: React.MutableRefObject<{ x: number; y: number }>;
+  isDraggingRef: React.MutableRefObject<boolean>;
+}> = ({ dragRotationRef, dragVelocityRef, isDraggingRef }) => {
+  useFrame((_, rawDelta) => {
+    if (isDraggingRef.current || world.reduced) return;
+    const vel = dragVelocityRef.current;
+    if (Math.abs(vel.x) < 0.00005 && Math.abs(vel.y) < 0.00005) {
+      vel.x = 0;
+      vel.y = 0;
+      return;
+    }
+    const dt = Math.min(rawDelta, 0.05);
+    const step = dt * 60;
+    dragRotationRef.current.y += vel.y * step;
+    dragRotationRef.current.x = Math.max(
+      -0.48,
+      Math.min(0.48, dragRotationRef.current.x + vel.x * step)
+    );
+    // Machined ceramic-bearing exponential coast decay
+    const decay = Math.exp(-5.5 * dt);
+    vel.x *= decay;
+    vel.y *= decay;
+  });
+  return null;
+};
+
 export const WorldCanvas: React.FC<WorldCanvasProps> = ({
   finish,
   grilleMaterial,
@@ -169,6 +197,8 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
   const [isDragging, setIsDragging] = useState(false);
 
   const lastPointerRef = useRef({ x: 0, y: 0 });
+  const dragVelocityRef = useRef({ x: 0, y: 0 });
+  const isDraggingRef = useRef(false);
 
   useEffect(() => {
     world.quality = quality;
@@ -184,6 +214,9 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
     if (!canDragModel || activePointerIdRef.current !== null) return;
     activePointerIdRef.current = e.pointerId;
     e.currentTarget.setPointerCapture(e.pointerId);
+    isDraggingRef.current = true;
+    dragVelocityRef.current.x = 0;
+    dragVelocityRef.current.y = 0;
     setIsDragging(true);
     lastPointerRef.current = { x: e.clientX, y: e.clientY };
   };
@@ -193,16 +226,22 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
     const dx = e.clientX - lastPointerRef.current.x;
     const dy = e.clientY - lastPointerRef.current.y;
     lastPointerRef.current = { x: e.clientX, y: e.clientY };
-    dragRotationRef.current.y += dx * 0.011;
+    const vy = dx * 0.011;
+    const vx = dy * 0.006;
+    dragRotationRef.current.y += vy;
     dragRotationRef.current.x = Math.max(
       -0.48,
-      Math.min(0.48, dragRotationRef.current.x + dy * 0.006)
+      Math.min(0.48, dragRotationRef.current.x + vx)
     );
+    // Blend into smoothed angular velocity for weighted release coast
+    dragVelocityRef.current.y = dragVelocityRef.current.y * 0.45 + vy * 0.55;
+    dragVelocityRef.current.x = dragVelocityRef.current.x * 0.45 + vx * 0.55;
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (activePointerIdRef.current !== e.pointerId) return;
     activePointerIdRef.current = null;
+    isDraggingRef.current = false;
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
@@ -228,11 +267,11 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
           antialias: maxTier !== 'low',
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.06,
+          toneMappingExposure: 1.0,
         }}
       >
         <color attach="background" args={[PALETTE.ink]} />
-        <fog attach="fog" args={[PALETTE.ink, 30, 115]} />
+        <fog attach="fog" args={[PALETTE.ink, 28, 112]} />
 
         <PerformanceMonitor
           onDecline={() => setQuality((prev) => stepQualityDown(prev))}
@@ -240,20 +279,25 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
         />
 
         <CameraDirector />
+        <DragMomentumDriver
+          dragRotationRef={dragRotationRef}
+          dragVelocityRef={dragVelocityRef}
+          isDraggingRef={isDraggingRef}
+        />
         <AudioDriver />
         {isDebug && <DebugStats />}
 
-        {/* Balanced Studio Base Illumination */}
-        <hemisphereLight args={[PALETTE.bone, PALETTE.ink2, 0.56]} />
-        <ambientLight intensity={0.22} color="#8ba6d9" />
+        {/* Natural Architectural Chiaroscuro Studio Illumination */}
+        <hemisphereLight args={[PALETTE.bone, PALETTE.ink2, 0.34]} />
+        <ambientLight intensity={0.11} color="#7c96c9" />
         <directionalLight
           position={[8, 13, 9]}
-          intensity={1.9}
+          intensity={1.48}
           color={PALETTE.bone}
         />
         <directionalLight
           position={[-10, 7, -6]}
-          intensity={1.35}
+          intensity={1.05}
           color={PALETTE.cobalt}
         />
 
@@ -261,7 +305,7 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
         <Suspense fallback={null}>
           <Environment
             files="/hdri/studio_small_09_1k.hdr"
-            environmentIntensity={0.56}
+            environmentIntensity={0.46}
           />
         </Suspense>
 

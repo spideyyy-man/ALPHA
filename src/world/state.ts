@@ -6,6 +6,7 @@ const initialMobile =
 
 export const world = {
   progress: 0,
+  scrollVelocity: 0,
   station: 'silence' as StationId,
   quality: getInitialQualityTier(initialMobile) as QualityTier,
   reduced: false,

@@ -16,6 +16,17 @@ const _targetQuat = new THREE.Quaternion();
 const _rollQuat = new THREE.Quaternion();
 const _zAxis = new THREE.Vector3(0, 0, 1);
 const _up = new THREE.Vector3(0, 1, 0);
+const _fogTargetColor = new THREE.Color('#0a0d14');
+
+const FOG_COLORS = {
+  flagship: new THREE.Color('#0a0d14'),
+  explorer: new THREE.Color('#0d1624'),
+  creator: new THREE.Color('#100d13'),
+  social: new THREE.Color('#0d111d'),
+  sanctuary: new THREE.Color('#110e12'),
+  plaza: new THREE.Color('#080b11'),
+  atelier: new THREE.Color('#0a0d14'),
+};
 
 export const CameraDirector: React.FC = () => {
   const { camera, scene } = useThree();
@@ -207,27 +218,45 @@ export const CameraDirector: React.FC = () => {
       );
     }
 
-    // Subtle pointer parallax when cruising the journey
+    // Subtle pointer parallax + organic Steadicam breathing when cruising
     const allowParallax =
       isFinePointerRef.current &&
       !world.focus.active &&
       world.focus.blend < 0.05 &&
       studioBlendRef.current < 0.05;
-    const parallaxScale = world.station === 'silence' ? 0.24 : 0.3;
-    const targetPx = allowParallax ? state.pointer.x * parallaxScale : 0;
-    const targetPy = allowParallax ? state.pointer.y * 0.16 : 0;
+    const t = state.clock.getElapsedTime();
+    const breathAmp = allowParallax && world.flagship.blend < 0.05 ? 1 : 0.15;
+    const breathX = Math.sin(t * 0.42) * 0.022 * breathAmp;
+    const breathY = Math.cos(t * 0.29) * 0.015 * breathAmp;
+
+    const parallaxScale = world.station === 'silence' ? 0.26 : 0.34;
+    const targetPx = allowParallax ? state.pointer.x * parallaxScale + breathX : breathX;
+    const targetPy = allowParallax ? state.pointer.y * 0.18 + breathY : breathY;
     parallaxRef.current.x = THREE.MathUtils.damp(
       parallaxRef.current.x,
       targetPx,
-      4.5,
+      3.6,
       dt
     );
     parallaxRef.current.y = THREE.MathUtils.damp(
       parallaxRef.current.y,
       targetPy,
-      4.5,
+      3.6,
       dt
     );
+
+    // Subtle velocity-coupled FOV breathing & cinema banking during scroll travel
+    const vel = world.scrollVelocity;
+    const travelActive =
+      world.focus.blend < 0.05 &&
+      world.flagship.blend < 0.05 &&
+      studioBlendRef.current < 0.05;
+    const velFovBoost = travelActive
+      ? Math.min(2.2, Math.abs(vel) * 0.085)
+      : 0;
+    const velBankRoll = travelActive
+      ? THREE.MathUtils.clamp(-vel * 0.00055, -0.016, 0.016)
+      : 0;
 
     const largeJump =
       initializedRef.current && cam.position.distanceTo(desiredPos) > 22;
@@ -243,38 +272,38 @@ export const CameraDirector: React.FC = () => {
       cam.position.x = THREE.MathUtils.damp(
         cam.position.x,
         desiredPos.x + parallaxRef.current.x,
-        7.5,
+        5.8,
         dt
       );
       cam.position.y = THREE.MathUtils.damp(
         cam.position.y,
         desiredPos.y + parallaxRef.current.y,
-        7.5,
+        5.8,
         dt
       );
       cam.position.z = THREE.MathUtils.damp(
         cam.position.z,
         desiredPos.z,
-        7.5,
+        5.8,
         dt
       );
 
       const lookX = THREE.MathUtils.damp(
         finalTargetRef.current.x,
         desiredTarget.x,
-        8.5,
+        6.6,
         dt
       );
       const lookY = THREE.MathUtils.damp(
         finalTargetRef.current.y,
         desiredTarget.y,
-        8.5,
+        6.6,
         dt
       );
       const lookZ = THREE.MathUtils.damp(
         finalTargetRef.current.z,
         desiredTarget.z,
-        8.5,
+        6.6,
         dt
       );
       finalTargetRef.current.set(lookX, lookY, lookZ);
@@ -284,29 +313,40 @@ export const CameraDirector: React.FC = () => {
       const desiredRoll =
         world.focus.blend > 0.05 || studioBlendRef.current > 0.05
           ? 0
-          : pathPose.roll ?? 0;
+          : (pathPose.roll ?? 0) + velBankRoll;
       _rollQuat.setFromAxisAngle(_zAxis, desiredRoll);
       _targetQuat.multiply(_rollQuat);
-      cam.quaternion.slerp(_targetQuat, 1 - Math.exp(-9.5 * dt));
+      cam.quaternion.slerp(_targetQuat, 1 - Math.exp(-7.0 * dt));
 
-      const nextFov = THREE.MathUtils.damp(cam.fov, desiredFov, 6.8, dt);
+      const nextFov = THREE.MathUtils.damp(
+        cam.fov,
+        desiredFov + velFovBoost,
+        4.4,
+        dt
+      );
       if (Math.abs(nextFov - cam.fov) > 0.01) {
         cam.fov = nextFov;
         cam.updateProjectionMatrix();
       }
     }
 
-    // Dynamic atmospheric fog envelopes isolated rooms smoothly without hard edges
+    // Dynamic atmospheric fog envelopes each world smoothly with organic color & depth
     if (scene.fog instanceof THREE.Fog) {
-      const targetNear = world.station === 'worlds' ? 22 : 30;
+      const p = world.progress;
+      if (p < 0.30) _fogTargetColor.copy(FOG_COLORS.flagship);
+      else if (p < 0.388) _fogTargetColor.copy(FOG_COLORS.explorer);
+      else if (p < 0.464) _fogTargetColor.copy(FOG_COLORS.creator);
+      else if (p < 0.544) _fogTargetColor.copy(FOG_COLORS.social);
+      else if (p < 0.612) _fogTargetColor.copy(FOG_COLORS.sanctuary);
+      else if (p < 0.86) _fogTargetColor.copy(FOG_COLORS.plaza);
+      else _fogTargetColor.copy(FOG_COLORS.atelier);
+
+      scene.fog.color.lerp(_fogTargetColor, 1 - Math.exp(-2.6 * dt));
+      const targetNear = world.station === 'worlds' ? 20 : 28;
       const targetFar =
-        world.progress > 0.96
-          ? 185
-          : world.station === 'worlds'
-          ? 76
-          : 115;
-      scene.fog.near = THREE.MathUtils.damp(scene.fog.near, targetNear, 4, dt);
-      scene.fog.far = THREE.MathUtils.damp(scene.fog.far, targetFar, 4, dt);
+        p > 0.96 ? 185 : world.station === 'worlds' ? 74 : 112;
+      scene.fog.near = THREE.MathUtils.damp(scene.fog.near, targetNear, 3.2, dt);
+      scene.fog.far = THREE.MathUtils.damp(scene.fog.far, targetFar, 3.2, dt);
     }
   });
 
