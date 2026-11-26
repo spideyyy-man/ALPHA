@@ -442,9 +442,9 @@ export const TransducerModel: React.FC<TransducerModelProps> = ({
             color={finishCfg.chassisColor}
             metalness={effectiveMetalness}
             roughness={effectiveRoughness}
-            clearcoat={0.34}
-            clearcoatRoughness={0.25}
-            envMapIntensity={1.65}
+            clearcoat={0.18}
+            clearcoatRoughness={0.38}
+            envMapIntensity={1.15}
             normalMap={brushedNormal}
             normalScale={normalScaleChassis}
             emissive={finishCfg.ringColor}
@@ -458,9 +458,9 @@ export const TransducerModel: React.FC<TransducerModelProps> = ({
             color={rimColor}
             metalness={0.92}
             roughness={0.22}
-            clearcoat={0.4}
-            clearcoatRoughness={0.2}
-            envMapIntensity={1.75}
+            clearcoat={0.28}
+            clearcoatRoughness={0.26}
+            envMapIntensity={1.28}
             normalMap={brushedNormal}
             normalScale={normalScaleChassis}
             emissive={finishCfg.ringColor}
@@ -810,15 +810,16 @@ export const TransducerModel: React.FC<TransducerModelProps> = ({
 
           {/* Illuminated Voice Coil Accent Ring */}
           <mesh position={[0, 0, -0.02]}>
-            <torusGeometry args={[0.16, 0.018, 12, 40]} />
+            <torusGeometry args={[0.16, 0.016, 12, 40]} />
             <meshStandardMaterial
               color={finishCfg.ringColor}
+              metalness={0.9}
+              roughness={0.22}
               emissive={finishCfg.ringColor}
               emissiveIntensity={
-                (isParty || soundEnabled ? 2.8 : 1.35) +
-                getEmissiveBoost('driver')
+                (isParty || soundEnabled ? 0.85 : 0.42) +
+                getEmissiveBoost('driver') * 0.5
               }
-              toneMapped={false}
             />
           </mesh>
 
@@ -904,12 +905,13 @@ export const TransducerModel: React.FC<TransducerModelProps> = ({
                 />
               </mesh>
               <mesh position={[0, 0, -0.02]}>
-                <torusGeometry args={[0.16, 0.018, 12, 40]} />
+                <torusGeometry args={[0.16, 0.016, 12, 40]} />
                 <meshStandardMaterial
                   color={finishCfg.ringColor}
+                  metalness={0.9}
+                  roughness={0.22}
                   emissive={finishCfg.ringColor}
-                  emissiveIntensity={2.2}
-                  toneMapped={false}
+                  emissiveIntensity={0.55}
                 />
               </mesh>
             </>
@@ -928,11 +930,12 @@ export const TransducerModel: React.FC<TransducerModelProps> = ({
                 <torusGeometry args={[0.33, 0.022, 16, 48]} />
                 <meshStandardMaterial
                   color={finishCfg.ringColor}
+                  metalness={0.92}
+                  roughness={0.2}
                   emissive={finishCfg.ringColor}
                   emissiveIntensity={
-                    (soundEnabled ? 2.6 : 1.4) + getEmissiveBoost('driver')
+                    (soundEnabled ? 0.75 : 0.36) + getEmissiveBoost('driver') * 0.5
                   }
-                  toneMapped={false}
                 />
               </mesh>
               {/* Silk/Titanium Tweeter Dome */}

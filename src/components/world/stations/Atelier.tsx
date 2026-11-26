@@ -51,24 +51,28 @@ export const Atelier: React.FC<AtelierProps> = ({
   dragRotationRef,
 }) => {
   const groupRef = useRef<THREE.Group>(null);
+  const modelStageRef = useRef<THREE.Group>(null);
   const sampleRefs = useRef<(THREE.Group | null)[]>([]);
+  const keySpotRef = useRef<THREE.SpotLight>(null);
   const accentLightRef = useRef<THREE.PointLight>(null);
   const ringMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const smoothAccentColorRef = useRef(new THREE.Color(PALETTE.sodium));
   const targetAccentColorRef = useRef(new THREE.Color(PALETTE.sodium));
+  const transitionEnvelopeRef = useRef<number>(0);
+  const prevFormFactorRef = useRef<SpeakerFormFactor>(formFactor);
 
   const [hoveredSlab, setHoveredSlab] = useState<MaterialFinish | null>(null);
 
   const brushedNormal = useMemo(() => getBrushedNormalTexture(), []);
   const normalScale = useMemo(() => new THREE.Vector2(0.32, 0.32), []);
 
-  // Chamfered machined anodized metal sample billet geometry (replaces flat matte box)
+  // Chamfered machined anodized metal sample billet geometry (low-profile architectural specimen blocks that never clutter the hero speaker silhouette)
   const sampleBilletGeo = useMemo(
-    () => getRoundedBoxGeometry(0.76, 3.1, 0.24, 4, 0.045),
+    () => getRoundedBoxGeometry(0.84, 1.18, 0.22, 4, 0.05),
     []
   );
   const sampleBaseGeo = useMemo(
-    () => getRoundedBoxGeometry(0.88, 0.24, 0.42, 3, 0.025),
+    () => getRoundedBoxGeometry(0.96, 0.22, 0.46, 3, 0.03),
     []
   );
 
@@ -128,6 +132,14 @@ export const Atelier: React.FC<AtelierProps> = ({
     targetAccentColorRef.current.set(activeFinishCfg.ringColor);
   }, [activeFinishCfg.ringColor]);
 
+  // Trigger coordinated cinematic product + lighting transition when switching Studio models
+  useEffect(() => {
+    if (prevFormFactorRef.current !== formFactor) {
+      prevFormFactorRef.current = formFactor;
+      transitionEnvelopeRef.current = 1.0;
+    }
+  }, [formFactor]);
+
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
     const isVisible = world.progress >= 0.81;
@@ -135,6 +147,27 @@ export const Atelier: React.FC<AtelierProps> = ({
       groupRef.current.visible = isVisible;
     }
     if (!isVisible) return;
+
+    // Coordinated transition envelope (smoothly settles product rotation, elevation, scale & key light sweep)
+    transitionEnvelopeRef.current = THREE.MathUtils.damp(
+      transitionEnvelopeRef.current,
+      0,
+      5.5,
+      dt
+    );
+    const env = transitionEnvelopeRef.current;
+
+    if (modelStageRef.current) {
+      modelStageRef.current.rotation.y = env * 0.58;
+      modelStageRef.current.position.y = -env * 0.14;
+      const stageScale = 1 - env * 0.07;
+      modelStageRef.current.scale.setScalar(stageScale);
+    }
+
+    if (keySpotRef.current) {
+      keySpotRef.current.intensity = 58 + env * 22;
+      keySpotRef.current.position.x = 2.4 + Math.sin(env * Math.PI) * 1.4;
+    }
 
     // Smooth studio lighting color transition between finishes
     smoothAccentColorRef.current.lerp(
@@ -144,27 +177,29 @@ export const Atelier: React.FC<AtelierProps> = ({
     coveMaterial.uniforms.uAccent.value.copy(smoothAccentColorRef.current);
     if (accentLightRef.current) {
       accentLightRef.current.color.copy(smoothAccentColorRef.current);
+      accentLightRef.current.intensity = 20 + env * 12;
     }
     if (ringMatRef.current) {
       ringMatRef.current.color.copy(smoothAccentColorRef.current);
       ringMatRef.current.emissive.copy(smoothAccentColorRef.current);
     }
 
-    // Smoothly slide selected & hovered anodized material samples forward along their radial axis
+    // Smoothly slide selected & hovered anodized material samples forward along their peripheral radial arc
     for (let idx = 0; idx < FINISH_CONFIGS.length; idx++) {
       const grp = sampleRefs.current[idx];
       if (!grp) continue;
       const cfg = FINISH_CONFIGS[idx];
-      const angle = -0.68 + idx * 0.34;
+      // Wide peripheral arc keeps the center background behind the hero speaker 100% clean
+      const angle = (idx < 2 ? -1.08 + idx * 0.38 : idx === 2 ? -0.34 : 0.34 + (idx - 3) * 0.38);
       const isSelected = cfg.id === finish;
       const isHovered = hoveredSlab === cfg.id;
 
-      const baseR = 4.75;
-      const pullForward = isSelected ? 0.44 : isHovered ? 0.2 : 0;
+      const baseR = 5.35;
+      const pullForward = isSelected ? 0.52 : isHovered ? 0.26 : 0;
       const r = baseR - pullForward;
       const targetX = Math.sin(angle) * r;
       const targetZ = -Math.cos(angle) * r;
-      const targetY = isSelected ? 0.14 : isHovered ? 0.06 : 0;
+      const targetY = isSelected ? 0.16 : isHovered ? 0.08 : 0;
 
       grp.position.x = THREE.MathUtils.damp(grp.position.x, targetX, 7, dt);
       grp.position.y = THREE.MathUtils.damp(grp.position.y, targetY, 7, dt);
@@ -270,15 +305,16 @@ export const Atelier: React.FC<AtelierProps> = ({
         />
       </mesh>
 
-      {/* Dynamic Finish-Reactive Turntable Ring */}
+      {/* Dynamic Finish-Reactive Machined Turntable Bevel Ring */}
       <mesh position={[0, 0.155, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[2.04, 0.02, 16, 72]} />
+        <torusGeometry args={[2.04, 0.016, 16, 72]} />
         <meshStandardMaterial
           ref={ringMatRef}
           color={activeFinishCfg.ringColor}
+          metalness={0.92}
+          roughness={0.2}
           emissive={activeFinishCfg.ringColor}
-          emissiveIntensity={1.55}
-          toneMapped={false}
+          emissiveIntensity={0.42}
         />
       </mesh>
 
@@ -306,6 +342,7 @@ export const Atelier: React.FC<AtelierProps> = ({
 
       {/* Sculpted Studio Multi-Point Lighting Rig */}
       <spotLight
+        ref={keySpotRef}
         position={[2.4, 7.2, 5.4]}
         angle={0.55}
         penumbra={0.85}
@@ -354,36 +391,38 @@ export const Atelier: React.FC<AtelierProps> = ({
         </>
       )}
 
-      {/* Configured Hero Turntable Speaker (steady on macro/rear/cutaway views, poised sway on hero) */}
-      <TransducerModel
-        productId={
-          formFactor === 'portable'
-            ? 'alpha-nomad-pro'
-            : formFactor === 'party'
-            ? 'alpha-titan-800'
-            : formFactor === 'soundbar'
-            ? 'alpha-arc-atmos'
-            : 'alpha-monolith-01'
-        }
-        finish={finish}
-        grilleMaterial={grilleMaterial}
-        formFactor={formFactor}
-        scale={formFactor === 'soundbar' ? 0.94 : 1.16}
-        position={[0, 1.56, 0]}
-        getExplosion={() => (studioView === 'cutaway' ? 0.92 : 0)}
-        explosionScale={1.38}
-        enclosureLift={1.1}
-        diagonalFan
-        autoSpin={world.station === 'atelier' && studioView === 'hero'}
-        dragRotationRef={dragRotationRef}
-        soundEnabled={soundEnabled}
-        isReducedMotion={world.reduced}
-      />
+      {/* Configured Hero Turntable Speaker Stage (coordinated transition on model/configuration change) */}
+      <group ref={modelStageRef}>
+        <TransducerModel
+          productId={
+            formFactor === 'portable'
+              ? 'alpha-nomad-pro'
+              : formFactor === 'party'
+              ? 'alpha-titan-800'
+              : formFactor === 'soundbar'
+              ? 'alpha-arc-atmos'
+              : 'alpha-monolith-01'
+          }
+          finish={finish}
+          grilleMaterial={grilleMaterial}
+          formFactor={formFactor}
+          scale={formFactor === 'soundbar' ? 0.94 : 1.16}
+          position={[0, 1.56, 0]}
+          getExplosion={() => (studioView === 'cutaway' ? 0.92 : 0)}
+          explosionScale={1.38}
+          enclosureLift={1.1}
+          diagonalFan
+          autoSpin={world.station === 'atelier' && studioView === 'hero'}
+          dragRotationRef={dragRotationRef}
+          soundEnabled={soundEnabled}
+          isReducedMotion={world.reduced}
+        />
+      </group>
 
-      {/* Five Sculpted Beveled Anodized Material Sample Monoliths on Machined Specimen Pedestals */}
+      {/* Five Sculpted Beveled Anodized Material Sample Blocks on Peripheral Laboratory Plinths */}
       {FINISH_CONFIGS.map((f, idx) => {
-        const angle = -0.68 + idx * 0.34;
-        const r = 4.75;
+        const angle = (idx < 2 ? -1.08 + idx * 0.38 : idx === 2 ? -0.34 : 0.34 + (idx - 3) * 0.38);
+        const r = 5.35;
         const x = Math.sin(angle) * r;
         const z = -Math.cos(angle) * r;
         const isSelected = f.id === finish;
@@ -402,7 +441,7 @@ export const Atelier: React.FC<AtelierProps> = ({
             onPointerOut={handleSlabOut}
           >
             {/* Dark Anodized Specimen Plinth Base */}
-            <mesh geometry={sampleBaseGeo} position={[0, 0.14, 0]} receiveShadow>
+            <mesh geometry={sampleBaseGeo} position={[0, 0.11, 0]} receiveShadow>
               <meshStandardMaterial
                 color={isSelected ? '#252b38' : '#12161f'}
                 metalness={0.88}
@@ -410,57 +449,61 @@ export const Atelier: React.FC<AtelierProps> = ({
               />
             </mesh>
 
-            {/* Chamfered Anodized Billet Material Sample (physical clearcoat + brushed metal normal) */}
-            <mesh
-              geometry={sampleBilletGeo}
-              position={[0, 1.82, 0]}
-              castShadow
-              receiveShadow
-            >
-              <meshPhysicalMaterial
-                color={f.chassisColor}
-                metalness={f.metalness}
-                roughness={Math.max(0.16, f.roughness - 0.04)}
-                clearcoat={0.48}
-                clearcoatRoughness={0.2}
-                envMapIntensity={isSelected ? 2.1 : isHovered ? 1.75 : 1.35}
-                normalMap={brushedNormal}
-                normalScale={normalScale}
-                emissive={f.ringColor}
-                emissiveIntensity={isSelected ? 0.14 : isHovered ? 0.08 : 0}
-              />
-            </mesh>
+            {/* Tilted CNC Anodized Billet Material Sample Block + Embedded Turned Swatch Core */}
+            <group position={[0, 0.82, 0]} rotation={[-0.12, 0, 0]}>
+              <mesh
+                geometry={sampleBilletGeo}
+                castShadow
+                receiveShadow
+              >
+                <meshPhysicalMaterial
+                  color={f.chassisColor}
+                  metalness={f.metalness}
+                  roughness={Math.max(0.16, f.roughness - 0.04)}
+                  clearcoat={0.48}
+                  clearcoatRoughness={0.2}
+                  envMapIntensity={isSelected ? 2.1 : isHovered ? 1.75 : 1.35}
+                  normalMap={brushedNormal}
+                  normalScale={normalScale}
+                  emissive={f.ringColor}
+                  emissiveIntensity={isSelected ? 0.14 : isHovered ? 0.08 : 0}
+                />
+              </mesh>
 
-            {/* Machined Metallic Top Bevel Trim Cap */}
-            <mesh position={[0, 3.38, 0]}>
-              <boxGeometry args={[0.7, 0.024, 0.18]} />
-              <meshStandardMaterial
-                color={f.coilColor}
-                metalness={0.96}
-                roughness={0.16}
-              />
-            </mesh>
+              {/* Turned Solid Anodized Swatch Disc Inset on Front Face */}
+              <mesh position={[0, 0.12, 0.115]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.24, 0.24, 0.03, 32]} />
+                <meshPhysicalMaterial
+                  color={f.primaryColor}
+                  metalness={Math.min(1, f.metalness + 0.08)}
+                  roughness={Math.max(0.12, f.roughness - 0.08)}
+                  clearcoat={0.6}
+                  normalMap={brushedNormal}
+                />
+              </mesh>
+              <mesh position={[0, 0.12, 0.132]}>
+                <torusGeometry args={[0.245, 0.01, 12, 36]} />
+                <meshStandardMaterial
+                  color={f.ringColor}
+                  metalness={0.92}
+                  roughness={0.2}
+                  emissive={f.ringColor}
+                  emissiveIntensity={isSelected ? 0.65 : isHovered ? 0.35 : 0.15}
+                />
+              </mesh>
 
-            {/* Recessed Horizontal Acoustic Slit Inlay (echoing ALPHA speaker design language) */}
-            <mesh position={[0, 1.98, 0.122]}>
-              <boxGeometry args={[0.52, 0.022, 0.012]} />
-              <meshStandardMaterial
-                color={f.ringColor}
-                emissive={f.ringColor}
-                emissiveIntensity={isSelected ? 2.2 : isHovered ? 1.2 : 0.45}
-                toneMapped={false}
-              />
-            </mesh>
-
-            {/* Lower Specimen Index Bar */}
-            <mesh position={[0, 0.48, 0.122]}>
-              <boxGeometry args={[0.42, 0.04, 0.012]} />
-              <meshStandardMaterial
-                color="#141820"
-                metalness={0.9}
-                roughness={0.25}
-              />
-            </mesh>
+              {/* Recessed Horizontal Acoustic Slit Inlay */}
+              <mesh position={[0, -0.32, 0.115]}>
+                <boxGeometry args={[0.48, 0.018, 0.012]} />
+                <meshStandardMaterial
+                  color={f.ringColor}
+                  metalness={0.9}
+                  roughness={0.2}
+                  emissive={f.ringColor}
+                  emissiveIntensity={isSelected ? 0.85 : isHovered ? 0.45 : 0.2}
+                />
+              </mesh>
+            </group>
           </group>
         );
       })}

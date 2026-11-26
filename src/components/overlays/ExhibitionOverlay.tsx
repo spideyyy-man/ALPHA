@@ -157,17 +157,17 @@ export const ExhibitionOverlay: React.FC<ExhibitionOverlayProps> = ({
         />
       )}
 
-      {/* Top Row: Showroom Header + Compact Category Filter */}
+      {/* Top Row: Minimal Gallery Header + Translucent Filter Control */}
       <div className="flex items-center justify-between gap-3 pointer-events-auto">
         <div className="shrink-0">
-          <div className="mono-label text-[10px] text-[#4a7cf0]">
-            04 / COLLECTION
+          <div className="mono-label text-[9px] text-[#f1ece2]/45">
+            COLLECTION EXHIBITION
           </div>
           <KineticText
             text="Sound Plaza"
             mode="precision"
             as="h2"
-            className="font-display font-bold uppercase tracking-[-0.028em] text-[#f1ece2] text-xl sm:text-3xl leading-none mt-0.5"
+            className="font-display font-semibold tracking-[-0.028em] text-[#f1ece2] text-lg sm:text-2xl leading-none mt-0.5"
             scrollControlled
           />
         </div>
@@ -177,10 +177,10 @@ export const ExhibitionOverlay: React.FC<ExhibitionOverlayProps> = ({
             type="button"
             onClick={onOpenIndex}
             data-testid="open-index-btn"
-            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full glass-panel mono-label text-[10px] text-[#f1ece2]/85 hover:text-[#f1ece2] hover:border-[#f2a33a]/60 transition-colors cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full glass-panel mono-label text-[10px] text-[#f1ece2]/75 hover:text-[#f1ece2] hover:border-[#f1ece2]/35 transition-all cursor-pointer"
           >
-            <Grid className="w-3.5 h-3.5 text-[#f2a33a]" />
-            <span>All 8 Systems</span>
+            <Grid className="w-3.5 h-3.5 text-[#f1ece2]/70" />
+            <span>Directory</span>
           </button>
 
           <div className="relative">
@@ -189,12 +189,11 @@ export const ExhibitionOverlay: React.FC<ExhibitionOverlayProps> = ({
               data-testid="filter-dropdown-btn"
               aria-expanded={filterMenuOpen}
               onClick={() => setFilterMenuOpen((prev) => !prev)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full glass-panel mono-label text-[10px] text-[#f1ece2] hover:border-[#f2a33a]/60 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-panel mono-label text-[10px] text-[#f1ece2]/85 hover:text-[#f1ece2] hover:border-[#f1ece2]/35 transition-all cursor-pointer"
             >
-              <span className="text-[#f1ece2]/50 hidden sm:inline">SERIES:</span>
-              <span className="text-[#f2a33a] font-medium">{activeCatLabel}</span>
+              <span className="text-[#f1ece2] font-medium">{activeCatLabel}</span>
               <ChevronDown
-                className={`w-3.5 h-3.5 text-[#f1ece2]/70 transition-transform ${
+                className={`w-3.5 h-3.5 text-[#f1ece2]/60 transition-transform ${
                   filterMenuOpen ? 'rotate-180' : ''
                 }`}
               />
@@ -224,11 +223,11 @@ export const ExhibitionOverlay: React.FC<ExhibitionOverlayProps> = ({
                       className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-left mono-label text-[10px] transition-colors cursor-pointer ${
                         active
                           ? 'bg-[#f1ece2] text-[#0b0e13] font-medium'
-                          : 'text-[#f1ece2]/80 hover:bg-[#f1ece2]/10'
+                          : 'text-[#f1ece2]/75 hover:bg-[#f1ece2]/10'
                       }`}
                     >
                       <span>{cat.label}</span>
-                      <span className="opacity-60">{count}</span>
+                      <span className="opacity-55">{count}</span>
                     </button>
                   );
                 })}
@@ -249,7 +248,7 @@ export const ExhibitionOverlay: React.FC<ExhibitionOverlayProps> = ({
                 className="studio-card rounded-2xl p-5 flex flex-col justify-between gap-4"
               >
                 <div className="space-y-2">
-                  <div className="mono-label text-[10px] text-[#f2a33a]">
+                  <div className="mono-label text-[10px] text-[#f1ece2]/50">
                     {p.categoryLabel}
                   </div>
                   <h3 className="font-display text-lg font-bold text-[#f1ece2]">
@@ -266,9 +265,9 @@ export const ExhibitionOverlay: React.FC<ExhibitionOverlayProps> = ({
                   <button
                     type="button"
                     onClick={() => onInspectProduct(p)}
-                    className="px-3 py-1.5 rounded-full border border-[#f1ece2]/25 hover:border-[#f2a33a] mono-label text-[10px] text-[#f1ece2] cursor-pointer"
+                    className="px-3 py-1.5 rounded-full border border-[#f1ece2]/20 hover:border-[#f1ece2]/50 mono-label text-[10px] text-[#f1ece2] cursor-pointer"
                   >
-                    Inspect Specs
+                    Specification
                   </button>
                 </div>
               </div>
@@ -276,88 +275,100 @@ export const ExhibitionOverlay: React.FC<ExhibitionOverlayProps> = ({
           })}
         </div>
       ) : (
-        /* Editorial Active Product Card + Continuous Carousel Navigation Rail */
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-end justify-between gap-3 pointer-events-auto">
-          {/* Redesigned Editorial Product Card */}
-          <div
+        /* Alternating Left/Right Editorial Product Dossier + Carousel Navigation Rail */
+        <div
+          className={`flex flex-col ${
+            currentExhibit % 2 === 0 ? 'lg:flex-row' : 'lg:flex-row-reverse'
+          } items-stretch lg:items-end justify-between gap-3 pointer-events-auto transition-all duration-500`}
+        >
+          {/* Editorial Product Presentation Card (Alternates Left / Right by Product Index) */}
+          <motion.div
+            key={product.id}
             data-testid="exhibit-caption"
-            className="glass-panel rounded-2xl p-4 sm:p-5 w-full lg:max-w-[460px] space-y-3"
+            initial={{
+              opacity: 0,
+              x: currentExhibit % 2 === 0 ? -24 : 24,
+              y: 10,
+            }}
+            animate={{ opacity: 1, x: 0, y: 0 }}
+            transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+            className="glass-panel rounded-2xl p-4 sm:p-5 w-full lg:max-w-[440px] space-y-3"
           >
-            <div className="flex items-start justify-between gap-3">
-              <motion.div
-                key={product.id}
-                initial={{ opacity: 0, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                className="min-w-0 flex-1 space-y-1"
-              >
-                <div className="mono-label text-[10px] text-[#f2a33a]">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[#f1ece2]/50 font-sans tracking-wide">
+                <span>
                   {`${String(currentExhibit + 1).padStart(2, '0')} / ${String(
                     ALPHA_PRODUCTS.length
                   ).padStart(2, '0')} · ${product.categoryLabel}`}
-                </div>
-                <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="font-display text-lg sm:text-2xl font-bold text-[#f1ece2] tracking-[-0.02em] truncate">
-                    {product.name}
-                  </h3>
-                  <span className="font-display text-lg sm:text-xl font-bold text-[#f1ece2] shrink-0">
-                    ${product.price}
-                  </span>
-                </div>
-                <p className="text-xs sm:text-[13px] text-[#f1ece2]/75 leading-relaxed">
-                  {brief.positioning}
-                </p>
-              </motion.div>
+                </span>
+                <span className="font-display text-base sm:text-lg font-semibold text-[#f1ece2]">
+                  ${product.price}
+                </span>
+              </div>
+
+              <KineticText
+                text={product.name}
+                mode="precision"
+                as="h3"
+                scrollKey={product.id}
+                className="font-display text-xl sm:text-2xl font-bold text-[#f1ece2] tracking-[-0.025em] truncate block"
+              />
+
+              <KineticText
+                text={brief.positioning}
+                mode="restraint"
+                as="p"
+                delay={0.06}
+                scrollKey={`pos-${product.id}`}
+                shimmer={false}
+                className="serif-accent text-base sm:text-[17px] text-[#f1ece2]/88 leading-snug block"
+              />
             </div>
 
-            {/* Single Primary Differentiator */}
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#f2a33a]/10 border border-[#f2a33a]/25">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#f2a33a] shrink-0" />
-              <span className="text-[11px] text-[#f1ece2]/90 leading-snug">
-                {brief.differentiator}
-              </span>
-            </div>
+            {/* Single Primary Differentiator — Refined Editorial Hairline Quote */}
+            <p className="hidden sm:block pl-3 border-l border-[#f1ece2]/25 text-xs text-[#f1ece2]/68 leading-relaxed">
+              {brief.differentiator}
+            </p>
 
             {/* Three Curated Specifications */}
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#f1ece2]/10">
+            <div className="grid grid-cols-3 gap-3 pt-2.5 border-t border-[#f1ece2]/10">
               {brief.specs.map((spec) => (
                 <div key={spec.label} className="min-w-0">
-                  <div className="mono-label text-[9px] text-[#f1ece2]/45">
+                  <div className="text-[10px] tracking-[0.08em] text-[#f1ece2]/42 font-mono">
                     {spec.label}
                   </div>
-                  <div className="text-[11px] sm:text-xs font-semibold text-[#f1ece2] truncate mt-0.5">
+                  <div className="text-xs font-medium text-[#f1ece2]/90 truncate mt-0.5">
                     {spec.value}
                   </div>
                 </div>
               ))}
             </div>
-          </div>
+          </motion.div>
 
-          {/* Right Carousel Stepper + Primary 3D Inspection CTA */}
+          {/* Opposite Corner Carousel Stepper + Primary 3D Inspection Action */}
           <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2.5">
-            {/* Circular Carousel Controls + 8-Slot Dot Rail */}
             <div className="glass-panel rounded-full px-2 py-1.5 flex items-center gap-1.5">
               <button
                 type="button"
                 data-testid="exhibit-prev"
                 aria-label="Previous Speaker"
                 onClick={() => onGoToExhibit(prevIdx)}
-                className="p-2 rounded-full border border-[#f1ece2]/15 text-[#f1ece2] hover:border-[#f2a33a] hover:text-[#f2a33a] transition-colors cursor-pointer"
+                className="p-2 rounded-full border border-[#f1ece2]/12 text-[#f1ece2]/80 hover:border-[#f1ece2]/40 hover:text-[#f1ece2] transition-all cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
-              <div className="hidden sm:flex items-center gap-1 px-1.5">
+              <div className="hidden sm:flex items-center gap-1.5 px-2">
                 {ALPHA_PRODUCTS.map((p, idx) => (
                   <button
                     key={p.id}
                     type="button"
                     aria-label={`Select ${p.name}`}
                     onClick={() => onGoToExhibit(idx)}
-                    className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                    className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
                       idx === currentExhibit
-                        ? 'w-5 bg-[#f2a33a]'
-                        : 'w-1.5 bg-[#f1ece2]/25 hover:bg-[#f1ece2]/55'
+                        ? 'w-5 bg-[#f1ece2]'
+                        : 'w-1.5 bg-[#f1ece2]/22 hover:bg-[#f1ece2]/55'
                     }`}
                   />
                 ))}
@@ -368,7 +379,7 @@ export const ExhibitionOverlay: React.FC<ExhibitionOverlayProps> = ({
                 data-testid="exhibit-next"
                 aria-label="Next Speaker"
                 onClick={() => onGoToExhibit(nextIdx)}
-                className="p-2 rounded-full border border-[#f1ece2]/15 text-[#f1ece2] hover:border-[#f2a33a] hover:text-[#f2a33a] transition-colors cursor-pointer"
+                className="p-2 rounded-full border border-[#f1ece2]/12 text-[#f1ece2]/80 hover:border-[#f1ece2]/40 hover:text-[#f1ece2] transition-all cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>

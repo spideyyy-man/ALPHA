@@ -6,6 +6,7 @@ import {
   STATIONS,
   getCameraPose,
   getFocusPose,
+  getFlagshipInspectPose,
   getStudioPresetPose,
   CameraPose,
 } from '../../world/journey';
@@ -112,6 +113,16 @@ export const CameraDirector: React.FC = () => {
       dt
     );
 
+    // Damp Flagship 3-Product Showroom Inspection blend
+    const targetFlagshipBlend =
+      world.progress <= 0.305 && Boolean(world.flagship.inspectedId) ? 1 : 0;
+    world.flagship.blend = THREE.MathUtils.damp(
+      world.flagship.blend,
+      targetFlagshipBlend,
+      5.2,
+      dt
+    );
+
     // Damp Studio camera preset override when inside Studio station
     const targetStudioBlend =
       inStudioActive && world.studio.view !== 'hero' ? 1 : 0;
@@ -131,6 +142,27 @@ export const CameraDirector: React.FC = () => {
     let desiredPos = pathPose.pos;
     let desiredTarget = pathPose.target;
     let desiredFov = pathPose.fov;
+
+    if (world.flagship.blend > 0.002 && world.flagship.inspectedId) {
+      const fPose = getFlagshipInspectPose(
+        world.flagship.inspectedId,
+        focusPoseRef.current,
+        world.isMobile
+      );
+      finalPosRef.current
+        .copy(pathPose.pos)
+        .lerp(fPose.pos, world.flagship.blend);
+      finalTargetRef.current
+        .copy(pathPose.target)
+        .lerp(fPose.target, world.flagship.blend);
+      desiredPos = finalPosRef.current;
+      desiredTarget = finalTargetRef.current;
+      desiredFov = THREE.MathUtils.lerp(
+        pathPose.fov,
+        fPose.fov,
+        world.flagship.blend
+      );
+    }
 
     if (studioBlendRef.current > 0.002 && world.focus.blend < 0.05) {
       const studioPose = getStudioPresetPose(

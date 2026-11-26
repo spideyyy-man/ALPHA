@@ -15,8 +15,8 @@ export type StudioViewPreset =
   | 'cutaway';
 
 export const STATIONS = [
-  { id: 'silence', code: '01', label: 'Intro', start: 0, end: 0.16, rest: 0.0 },
-  { id: 'monolith', code: '02', label: 'Flagship', start: 0.16, end: 0.3, rest: 0.22 },
+  { id: 'silence', code: '01', label: 'Intro', start: 0, end: 0.068, rest: 0.0 },
+  { id: 'monolith', code: '02', label: 'Flagship', start: 0.068, end: 0.3, rest: 0.22 },
   { id: 'worlds', code: '03', label: 'Worlds', start: 0.3, end: 0.62, rest: 0.34 },
   { id: 'exhibition', code: '04', label: 'Collection', start: 0.62, end: 0.84, rest: 0.62 },
   { id: 'atelier', code: '05', label: 'Studio', start: 0.84, end: 1.0, rest: 0.905 },
@@ -33,15 +33,232 @@ export const EXHIBITION_START = 0.62;
 export const EXHIBITION_END = 0.84;
 export const EXHIBITION_SPAN = EXHIBITION_END - EXHIBITION_START;
 export const EXHIBITION_CENTER = new THREE.Vector3(0, 0, -52);
-export const EXHIBITION_PLINTH_RADIUS = 7.2;
+export const EXHIBITION_PLINTH_RADIUS = 6.6;
 
 export const WORLDS_START = 0.3;
 export const WORLDS_END = 0.62;
 export const WORLDS_SPAN = WORLDS_END - WORLDS_START;
 
+export const FLAGSHIP_START = 0.0;
+export const FLAGSHIP_END = 0.3;
+export const FLAGSHIP_SPAN = FLAGSHIP_END - FLAGSHIP_START;
+
 function smootherstep(x: number): number {
   const t = Math.max(0, Math.min(1, x));
   return t * t * t * (t * (t * 6 - 15) + 10);
+}
+
+function subProgress(u: number, u0: number, u1: number): number {
+  return smootherstep((u - u0) / Math.max(1e-5, u1 - u0));
+}
+
+function lerpVec3(
+  out: THREE.Vector3,
+  a: [number, number, number],
+  b: [number, number, number],
+  t: number
+) {
+  out.set(
+    THREE.MathUtils.lerp(a[0], b[0], t),
+    THREE.MathUtils.lerp(a[1], b[1], t),
+    THREE.MathUtils.lerp(a[2], b[2], t)
+  );
+}
+
+/**
+ * Normalized Flagship local progress u in [0..1] across global progress p in [0.00..0.30].
+ */
+export function flagshipLocalProgress(p: number): number {
+  return Math.max(0, Math.min(1, (p - FLAGSHIP_START) / FLAGSHIP_SPAN));
+}
+
+/**
+ * 10-Frame Engineered Flagship Luxury Showroom Camera Choreography (u = 0.00..1.00)
+ * - 0.00..0.12: Frame 01 — Existing Hero Preservation (Monolith 01 at [0, 2.38, 16.4])
+ * - 0.12..0.23: Frame 02 — Showroom Expansion (pullback + gradual architectural room reveal)
+ * - 0.23..0.36: Frame 03 — Reference Duo Audiophile Reveal (left listening bay [-3.85, 1.72, -1.85])
+ * - 0.36..0.46: Frame 04 — Reference Duo Material & Craftsmanship Inspection (3-part close-up & orbit)
+ * - 0.46..0.59: Frame 05 — Arc Cinema Bar Cinematic Reveal (right cinema bay [+3.95, 1.26, -1.85])
+ * - 0.59..0.69: Frame 06 — Arc Cinema Bar Horizontal Inspection (3-part lateral glide & return)
+ * - 0.69..0.84: Frame 07 — Three Flagships Master Showroom Composition (all 3 flagships framed)
+ * - 0.84..0.93: Frame 08 & 09 — Brand Statement & Interactive Discovery ("Three expressions. One pursuit of sound.")
+ * - 0.93..1.00: Frame 10 — Architectural Portal Exit Transition into Explorer World
+ */
+export function getFlagshipPose(
+  uRaw: number,
+  out: CameraPose,
+  isMobile = false
+): CameraPose {
+  const u = Math.max(0, Math.min(1, uRaw));
+
+  const P_HERO: [number, number, number] = [0, 2.38, 16.4];
+  const T_HERO: [number, number, number] = [0, 2.42, 0];
+
+  const P_PULLBACK: [number, number, number] = [0.22, 2.48, 17.55]; // ~7% measured pullback
+  const T_PULLBACK: [number, number, number] = [0, 2.4, -0.15];
+
+  const P_ROOM: [number, number, number] = [0.42, 2.42, 11.2];
+  const T_ROOM: [number, number, number] = [0, 2.28, -0.45];
+
+  const P_DUO_REV: [number, number, number] = [-3.95, 2.02, 3.65];
+  const T_DUO_REV: [number, number, number] = [-5.15, 1.72, -2.0];
+
+  const P_DUO_CLOSE: [number, number, number] = [-4.25, 1.92, 2.85];
+  const T_DUO_CLOSE: [number, number, number] = [-5.15, 1.76, -2.0];
+
+  const P_DUO_ORBIT: [number, number, number] = [-3.55, 1.88, 2.75];
+  const T_DUO_ORBIT: [number, number, number] = [-5.18, 1.76, -2.0];
+
+  const P_ARC_REV: [number, number, number] = [4.05, 1.74, 3.55];
+  const T_ARC_REV: [number, number, number] = [5.25, 1.24, -2.0];
+
+  const P_ARC_LEFT: [number, number, number] = [4.05, 1.6, 2.65];
+  const T_ARC_LEFT: [number, number, number] = [4.8, 1.22, -2.0];
+
+  const P_ARC_RIGHT: [number, number, number] = [5.15, 1.6, 2.65];
+  const T_ARC_RIGHT: [number, number, number] = [5.75, 1.22, -2.0];
+
+  const P_TRIO: [number, number, number] = [0.0, 2.55, 13.6];
+  const T_TRIO: [number, number, number] = [0.0, 2.75, -0.8];
+
+  const P_BRAND: [number, number, number] = [0.0, 2.68, 14.1];
+  const T_BRAND: [number, number, number] = [0.0, 2.85, -0.8];
+
+  const P_EXIT: [number, number, number] = [11.2, 2.55, -21.5];
+  const T_EXIT: [number, number, number] = [17.4, 1.4, -33.2];
+
+  out.roll = 0;
+
+  if (u <= 0.12) {
+    // FRAME 01: Existing Flagship Hero Preservation (zero extra zoom or orbit)
+    out.pos.set(...P_HERO);
+    out.target.set(...T_HERO);
+    out.fov = 34;
+  } else if (u <= 0.23) {
+    // FRAME 02: Showroom Expansion (25% pullback, 45% room depth reveal, 30% settle)
+    const localU = (u - 0.12) / (0.23 - 0.12);
+    if (localU <= 0.28) {
+      const t = subProgress(localU, 0, 0.28);
+      lerpVec3(out.pos, P_HERO, P_PULLBACK, t);
+      lerpVec3(out.target, T_HERO, T_PULLBACK, t);
+      out.fov = THREE.MathUtils.lerp(34, 35, t);
+    } else {
+      const t = subProgress(localU, 0.28, 1.0);
+      lerpVec3(out.pos, P_PULLBACK, P_ROOM, t);
+      lerpVec3(out.target, T_PULLBACK, T_ROOM, t);
+      out.fov = THREE.MathUtils.lerp(35, 36.5, t);
+    }
+  } else if (u <= 0.36) {
+    // FRAME 03: Reference Duo Audiophile Reveal
+    const t = subProgress(u, 0.23, 0.36);
+    lerpVec3(out.pos, P_ROOM, P_DUO_REV, t);
+    lerpVec3(out.target, T_ROOM, T_DUO_REV, t);
+    out.fov = THREE.MathUtils.lerp(36.5, 35, t);
+  } else if (u <= 0.46) {
+    // FRAME 04: Reference Duo Material & Craftsmanship Inspection (20% enter, 55% detail orbit, 25% return)
+    const localU = (u - 0.36) / (0.46 - 0.36);
+    if (localU <= 0.2) {
+      const t = subProgress(localU, 0, 0.2);
+      lerpVec3(out.pos, P_DUO_REV, P_DUO_CLOSE, t);
+      lerpVec3(out.target, T_DUO_REV, T_DUO_CLOSE, t);
+      out.fov = THREE.MathUtils.lerp(35, 34, t);
+    } else if (localU <= 0.75) {
+      const t = subProgress(localU, 0.2, 0.75);
+      lerpVec3(out.pos, P_DUO_CLOSE, P_DUO_ORBIT, t);
+      lerpVec3(out.target, T_DUO_CLOSE, T_DUO_ORBIT, t);
+      out.fov = 34;
+    } else {
+      const t = subProgress(localU, 0.75, 1.0);
+      lerpVec3(out.pos, P_DUO_ORBIT, P_DUO_REV, t);
+      lerpVec3(out.target, T_DUO_ORBIT, T_DUO_REV, t);
+      out.fov = THREE.MathUtils.lerp(34, 35, t);
+    }
+  } else if (u <= 0.59) {
+    // FRAME 05: Arc Cinema Bar Cinematic Reveal
+    const t = subProgress(u, 0.46, 0.59);
+    lerpVec3(out.pos, P_DUO_REV, P_ARC_REV, t);
+    lerpVec3(out.target, T_DUO_REV, T_ARC_REV, t);
+    out.fov = 35;
+  } else if (u <= 0.69) {
+    // FRAME 06: Arc Cinema Bar Horizontal Inspection (20% enter, 55% horizontal traverse, 25% return)
+    const localU = (u - 0.59) / (0.69 - 0.59);
+    if (localU <= 0.2) {
+      const t = subProgress(localU, 0, 0.2);
+      lerpVec3(out.pos, P_ARC_REV, P_ARC_LEFT, t);
+      lerpVec3(out.target, T_ARC_REV, T_ARC_LEFT, t);
+      out.fov = THREE.MathUtils.lerp(35, 34, t);
+    } else if (localU <= 0.75) {
+      const t = subProgress(localU, 0.2, 0.75);
+      lerpVec3(out.pos, P_ARC_LEFT, P_ARC_RIGHT, t);
+      lerpVec3(out.target, T_ARC_LEFT, T_ARC_RIGHT, t);
+      out.fov = 34;
+    } else {
+      const t = subProgress(localU, 0.75, 1.0);
+      lerpVec3(out.pos, P_ARC_RIGHT, P_ARC_REV, t);
+      lerpVec3(out.target, T_ARC_RIGHT, T_ARC_REV, t);
+      out.fov = THREE.MathUtils.lerp(34, 35, t);
+    }
+  } else if (u <= 0.84) {
+    // FRAME 07: Three Flagships Master Showroom Composition (slow pullback + stable viewing hold)
+    const localU = (u - 0.69) / (0.84 - 0.69);
+    const t = subProgress(Math.min(1, localU / 0.62), 0, 1);
+    lerpVec3(out.pos, P_ARC_REV, P_TRIO, t);
+    lerpVec3(out.target, T_ARC_REV, T_TRIO, t);
+    out.fov = THREE.MathUtils.lerp(35, 42, t);
+  } else if (u <= 0.93) {
+    // FRAME 08 & 09: ALPHA Brand Statement & Interactive Discovery
+    const t = subProgress(u, 0.84, 0.93);
+    lerpVec3(out.pos, P_TRIO, P_BRAND, t);
+    lerpVec3(out.target, T_TRIO, T_BRAND, t);
+    out.fov = 42;
+  } else {
+    // FRAME 10: Architectural Portal Exit Transition into Explorer World
+    const t = subProgress(u, 0.93, 1.0);
+    lerpVec3(out.pos, P_BRAND, P_EXIT, t);
+    lerpVec3(out.target, T_BRAND, T_EXIT, t);
+    out.fov = THREE.MathUtils.lerp(42, 39, t);
+  }
+
+  if (isMobile) {
+    if (u <= 0.23) {
+      out.target.y -= 0.48;
+      out.pos.z += 1.6;
+      out.fov += 7;
+    } else {
+      out.pos.z += 0.9;
+      out.target.y -= 0.35;
+      out.fov += 10;
+    }
+  }
+
+  return out;
+}
+
+/**
+ * FRAME 09: Dedicated Flagship Showroom Click Inspection Camera Pose (calculated from actual model bounds)
+ */
+export function getFlagshipInspectPose(
+  productId: string,
+  out: CameraPose,
+  isMobile = false
+): CameraPose {
+  const mobileShiftY = isMobile ? -0.35 : 0;
+  if (productId === 'alpha-studio-duo') {
+    out.pos.set(isMobile ? -4.8 : -3.85, 1.92, isMobile ? 3.55 : 2.95);
+    out.target.set(isMobile ? -5.15 : -4.75, 1.72 + mobileShiftY, -2.0);
+    out.fov = isMobile ? 42 : 34;
+  } else if (productId === 'alpha-arc-atmos') {
+    out.pos.set(isMobile ? 4.95 : 4.05, 1.66, isMobile ? 3.45 : 2.85);
+    out.target.set(isMobile ? 5.25 : 5.45, 1.24 + mobileShiftY, -2.0);
+    out.fov = isMobile ? 42 : 34;
+  } else {
+    // alpha-monolith-01
+    out.pos.set(isMobile ? 0.35 : 2.1, 2.45, isMobile ? 11.2 : 9.6);
+    out.target.set(isMobile ? 0 : 0.65, 2.35 + mobileShiftY, 0);
+    out.fov = isMobile ? 40 : 34;
+  }
+  out.roll = 0;
+  return out;
 }
 
 /**
@@ -65,25 +282,32 @@ export function orbitPose(
   p: number,
   isMobile = false
 ): { pos: THREE.Vector3; target: THREE.Vector3; fov: number } {
-  const Rc = isMobile ? 14.4 : 12.6;
+  const baseRc = isMobile ? 13.1 : 11.65;
   const Rp = EXHIBITION_PLINTH_RADIUS;
   const theta0 = Math.PI / 2;
   const s = exhibitProgressAt(p);
   const i = Math.min(6, Math.max(0, Math.floor(s)));
-  const e = i + smootherstep(s - i);
+  const frac = Math.max(0, Math.min(1, s - i));
+  const e = i + smootherstep(frac);
   const theta = theta0 + e * ((2 * Math.PI) / 8);
+
+  // Controlled eye-level viewing distance (5.05m from center product): keeps selected product large & dominant
+  // while framing 2 left and 2 right neighbors along the curated 5-product showroom arc
+  const transit = Math.sin(Math.PI * frac);
+  const Rc = baseRc + transit * (isMobile ? 0.25 : 0.32);
+  const camFov = (isMobile ? 44 : 36) + transit * 0.8;
 
   const pos = new THREE.Vector3(
     EXHIBITION_CENTER.x + Rc * Math.cos(theta),
-    isMobile ? 2.55 : 2.95,
+    isMobile ? 2.12 : 2.18 + transit * 0.06,
     EXHIBITION_CENTER.z + Rc * Math.sin(theta)
   );
   const target = new THREE.Vector3(
-    EXHIBITION_CENTER.x + (isMobile ? Rp * 0.94 : Rp) * Math.cos(theta),
-    isMobile ? 1.05 : 1.5,
-    EXHIBITION_CENTER.z + (isMobile ? Rp * 0.94 : Rp) * Math.sin(theta)
+    EXHIBITION_CENTER.x + Rp * Math.cos(theta),
+    isMobile ? 1.18 : 1.52,
+    EXHIBITION_CENTER.z + Rp * Math.sin(theta)
   );
-  return { pos, target, fov: isMobile ? 43 : 35 };
+  return { pos, target, fov: camFov };
 }
 
 interface Keyframe {
@@ -107,12 +331,12 @@ const KEYFRAMES: Keyframe[] = [
   { p: 0.22, pos: [4.65, 2.65, 6.7], target: [-1.25, 2.35, 0], fov: 34, roll: 0 },
   { p: 0.265, pos: [5.6, 2.55, 2.4], target: [0.4, 2.25, -4.0], fov: 37, roll: -0.018 },
 
-  // Architectural transition sweep from Monolith Gallery into Coastal Overlook (World 01)
-  { p: 0.298, pos: [10.4, 2.35, -16.5], target: [16.8, 1.35, -31.5], fov: 38, roll: -0.02 },
+  // Progressive establishing approach into Coastal Headland (World 01: reveals cliff landscape before focusing product)
+  { p: 0.298, pos: [11.2, 2.55, -21.5], target: [17.4, 1.4, -33.2], fov: 39, roll: -0.018 },
 
-  // ACT 03 — World 01: The Explorer (Coastal Granite Overlook & Timber Camp, center [18, 0, -34])
-  { p: 0.34, pos: [14.5, 1.92, -27.4], target: [18.1, 1.18, -34.0], fov: 36, roll: 0 },
-  { p: 0.375, pos: [16.8, 1.98, -28.0], target: [18.5, 1.15, -34.2], fov: 36, roll: 0.014 },
+  // ACT 03 — World 01: The Explorer (Coastal Basalt Headland & Expedition Shelter, center [18, 0, -34])
+  { p: 0.34, pos: [14.2, 2.02, -26.8], target: [18.1, 1.22, -34.0], fov: 37, roll: 0 },
+  { p: 0.375, pos: [16.5, 1.88, -28.4], target: [18.4, 1.15, -34.2], fov: 36, roll: 0.012 },
 
   // Spatial turn into World 02: The Creator (Midnight Drafting & Vinyl Loft, center [34, 0, -42])
   { p: 0.402, pos: [26.2, 2.08, -36.2], target: [33.8, 1.32, -41.8], fov: 37, roll: 0.016 },
@@ -175,6 +399,10 @@ export function getCameraPose(
   isMobile = false
 ): CameraPose {
   const p = Math.max(0, Math.min(1, rawP));
+
+  if (p <= FLAGSHIP_END) {
+    return getFlagshipPose(flagshipLocalProgress(p), out, isMobile);
+  }
 
   if (p >= EXHIBITION_START && p <= EXHIBITION_END) {
     const orbit = orbitPose(p, isMobile);

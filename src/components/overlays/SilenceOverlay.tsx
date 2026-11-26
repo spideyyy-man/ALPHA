@@ -1,5 +1,4 @@
 import React from 'react';
-import { ArrowDown } from 'lucide-react';
 import { MagneticButton } from '../ui/MagneticButton';
 import { KineticText } from '../ui/KineticText';
 
@@ -88,18 +87,6 @@ export const SilenceOverlay: React.FC<SilenceOverlayProps> = ({
           </div>
         </div>
 
-        {/* Minimal Right-Aligned Architectural Scroll Cue */}
-        {mode === 'immersive' && (
-          <div className="hidden md:flex flex-col items-end gap-2 text-right pointer-events-none">
-            <div className="mono-label text-[10px] text-[#f1ece2]/65 tracking-[0.18em]">
-              01 / THRESHOLD
-            </div>
-            <div className="flex items-center gap-2 mono-label text-[10px] text-[#f1ece2]/45">
-              <span>SCROLL TO ENTER</span>
-              <ArrowDown className="w-3.5 h-3.5 text-[#f2a33a] animate-bounce" />
-            </div>
-          </div>
-        )}
       </div>
     </section>
   );

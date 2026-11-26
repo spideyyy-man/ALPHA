@@ -1,15 +1,23 @@
 import React, { useMemo, useRef, useEffect } from 'react';
-import { useFrame } from '@react-three/fiber';
-import { MeshReflectorMaterial } from '@react-three/drei';
+import { useFrame, ThreeEvent } from '@react-three/fiber';
+import { MeshReflectorMaterial, ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
 import { world } from '../../../world/state';
 import { PALETTE } from '../../../world/palette';
 import { QUALITY_PRESETS, QualityTier } from '../../../world/quality';
+import { flagshipLocalProgress } from '../../../world/journey';
+import { acousticEngine } from '../../../utils/audioEngine';
+import { setWorldCursor } from '../../ui/Cursor';
 import { WorldText } from '../WorldText';
 import { LightShaft } from '../LightShaft';
 import { BlobShadow } from '../BlobShadow';
 import { TransducerModel } from '../../3d/TransducerModel';
-import { getStoneConcreteMaps } from '../../../world/materials/acousticTextures';
+import { getRoundedBoxGeometry } from '../../3d/speakerGeometries';
+import {
+  getStoneConcreteMaps,
+  getWoodGrainMaps,
+  getBrushedNormalTexture,
+} from '../../../world/materials/acousticTextures';
 
 interface MonolithHallProps {
   quality: QualityTier;
@@ -38,12 +46,28 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
   const backdropTextRef = useRef<THREE.Group>(null);
   const qrdMeshRef = useRef<THREE.InstancedMesh>(null);
   const platformRef = useRef<THREE.Group>(null);
+  const duoBayRef = useRef<THREE.Group>(null);
+  const arcBayRef = useRef<THREE.Group>(null);
+  const showroomArchRef = useRef<THREE.Group>(null);
   const keyLightRef = useRef<THREE.SpotLight>(null);
   const fillLightRef = useRef<THREE.PointLight>(null);
   const rimLeftRef = useRef<THREE.PointLight>(null);
   const rimRightRef = useRef<THREE.PointLight>(null);
+  const duoKeyLightRef = useRef<THREE.PointLight>(null);
+  const arcKeyLightRef = useRef<THREE.PointLight>(null);
 
   const stoneMaps = useMemo(() => getStoneConcreteMaps(), []);
+  const woodMaps = useMemo(() => getWoodGrainMaps(), []);
+  const brushedNormal = useMemo(() => getBrushedNormalTexture(), []);
+
+  const duoCredenzaGeo = useMemo(
+    () => getRoundedBoxGeometry(2.65, 0.72, 0.84, 3, 0.03),
+    []
+  );
+  const arcCredenzaGeo = useMemo(
+    () => getRoundedBoxGeometry(3.45, 0.68, 0.82, 3, 0.03),
+    []
+  );
 
   // Architectural acoustic diffuser ribs along outer walls (far clear at |x| = 11.2)
   const qrdSpecs = useMemo(() => {
@@ -195,7 +219,29 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
     }
 
     // Immediate luminous product lighting right from p = 0.00 (rises gently on Flagship reveal)
-    const intensityBoost = 0.88 + 0.18 * heroReveal;
+    const u = flagshipLocalProgress(p);
+    const showroomReveal = smoothstep(0.11, 0.23, u);
+    const duoFocus =
+      smoothstep(0.21, 0.32, u) * (1 - smoothstep(0.47, 0.56, u)) +
+      smoothstep(0.67, 0.78, u) * 0.85;
+    const arcFocus =
+      smoothstep(0.45, 0.56, u) * (1 - smoothstep(0.7, 0.78, u)) +
+      smoothstep(0.67, 0.78, u) * 0.85;
+
+    const hovId = world.flagship.hoveredId;
+    const inspId = world.flagship.inspectedId;
+
+    const monolithBoost =
+      (hovId === 'alpha-monolith-01' ? 0.25 : 0) +
+      (inspId === 'alpha-monolith-01' ? 0.35 : 0);
+    const duoBoost =
+      (hovId === 'alpha-studio-duo' ? 0.35 : 0) +
+      (inspId === 'alpha-studio-duo' ? 0.45 : 0);
+    const arcBoost =
+      (hovId === 'alpha-arc-atmos' ? 0.35 : 0) +
+      (inspId === 'alpha-arc-atmos' ? 0.45 : 0);
+
+    const intensityBoost = 0.88 + 0.18 * heroReveal + monolithBoost;
     if (keyLightRef.current) {
       keyLightRef.current.intensity = THREE.MathUtils.lerp(
         keyLightRef.current.intensity,
@@ -224,7 +270,81 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
         0.1
       );
     }
+
+    if (duoKeyLightRef.current) {
+      duoKeyLightRef.current.intensity = THREE.MathUtils.lerp(
+        duoKeyLightRef.current.intensity,
+        (10 + duoFocus * 28) * (1 + duoBoost),
+        0.12
+      );
+    }
+    if (arcKeyLightRef.current) {
+      // Subtle horizontal light travel during Frame 06 inspection (u = 0.59..0.69)
+      const hTraverse = smoothstep(0.59, 0.67, u) * (1 - smoothstep(0.67, 0.71, u));
+      arcKeyLightRef.current.position.x = 4.85 + hTraverse * 0.95;
+      arcKeyLightRef.current.intensity = THREE.MathUtils.lerp(
+        arcKeyLightRef.current.intensity,
+        (10 + arcFocus * 28) * (1 + arcBoost),
+        0.12
+      );
+    }
+
+    if (showroomArchRef.current) {
+      showroomArchRef.current.visible = u > 0.08;
+    }
+    if (duoBayRef.current) {
+      duoBayRef.current.visible = u > 0.1;
+      const targetY = hovId === 'alpha-studio-duo' ? 0.04 : 0;
+      duoBayRef.current.position.y = THREE.MathUtils.lerp(
+        duoBayRef.current.position.y,
+        targetY * showroomReveal,
+        0.12
+      );
+    }
+    if (arcBayRef.current) {
+      arcBayRef.current.visible = u > 0.1;
+      const targetY = hovId === 'alpha-arc-atmos' ? 0.04 : 0;
+      arcBayRef.current.position.y = THREE.MathUtils.lerp(
+        arcBayRef.current.position.y,
+        targetY * showroomReveal,
+        0.12
+      );
+    }
   });
+
+  const handleFlagshipOver =
+    (id: string, label: string) => (e: ThreeEvent<PointerEvent>) => {
+      if (world.progress > 0.305) return;
+      e.stopPropagation();
+      if (world.flagship.hoveredId !== id) {
+        world.flagship.hoveredId = id;
+        window.dispatchEvent(
+          new CustomEvent('alpha:flagship-hover', { detail: id })
+        );
+      }
+      setWorldCursor(label);
+    };
+
+  const handleFlagshipOut = () => {
+    if (world.flagship.hoveredId !== null) {
+      world.flagship.hoveredId = null;
+      window.dispatchEvent(
+        new CustomEvent('alpha:flagship-hover', { detail: null })
+      );
+    }
+    setWorldCursor(null);
+  };
+
+  const handleFlagshipClick = (id: string) => (e: ThreeEvent<MouseEvent>) => {
+    if (world.progress > 0.305) return;
+    e.stopPropagation();
+    acousticEngine.playClick(640);
+    const nextId = world.flagship.inspectedId === id ? null : id;
+    world.flagship.inspectedId = nextId;
+    window.dispatchEvent(
+      new CustomEvent('alpha:flagship-inspect', { detail: nextId })
+    );
+  };
 
   const useReflector = QUALITY_PRESETS[quality].reflector;
 
@@ -287,37 +407,46 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
         />
       </instancedMesh>
 
-      {/* Sculpted Flagship Dais & Centrally Framed Monolith 01 */}
-      <group ref={platformRef}>
-        <mesh position={[0, 0.11, 0]} receiveShadow>
-          <cylinderGeometry args={[3.55, 3.8, 0.22, 64]} />
+      {/* Sculpted Flagship Dais & Centrally Framed Monolith 01 (Primary Flagship Anchor) */}
+      <group
+        ref={platformRef}
+        onPointerOver={handleFlagshipOver('alpha-monolith-01', 'INSPECT MONOLITH 01')}
+        onPointerOut={handleFlagshipOut}
+        onClick={handleFlagshipClick('alpha-monolith-01')}
+      >
+        <mesh position={[0, 0.08, 0]} receiveShadow>
+          <boxGeometry args={[3.4, 0.16, 2.5]} />
           <meshStandardMaterial
-            color="#161b25"
-            roughness={0.36}
-            metalness={0.72}
+            color="#151922"
+            map={stoneMaps.map}
+            roughnessMap={stoneMaps.roughnessMap}
+            normalMap={stoneMaps.normalMap}
+            roughness={0.34}
+            metalness={0.62}
           />
         </mesh>
-        <mesh position={[0, 0.29, 0]} receiveShadow>
-          <cylinderGeometry args={[2.85, 3.05, 0.16, 64]} />
+        <mesh position={[0, 0.22, 0]} receiveShadow>
+          <boxGeometry args={[2.8, 0.12, 2.05]} />
           <meshStandardMaterial
             color="#1e2431"
-            roughness={0.28}
-            metalness={0.8}
+            normalMap={brushedNormal}
+            roughness={0.26}
+            metalness={0.82}
           />
         </mesh>
-
-        {/* Refined Hairline Brass-Sodium Dais Ring */}
-        <mesh position={[0, 0.38, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[2.78, 0.02, 16, 80]} />
+        {/* Subtle Machined Bronze Plinth Trim */}
+        <mesh position={[0, 0.285, 1.03]}>
+          <boxGeometry args={[2.4, 0.014, 0.016]} />
           <meshStandardMaterial
-            color={PALETTE.sodium}
+            color="#c9964a"
+            metalness={0.92}
+            roughness={0.2}
             emissive={PALETTE.sodium}
-            emissiveIntensity={1.05}
-            toneMapped={false}
+            emissiveIntensity={0.45}
           />
         </mesh>
 
-        <BlobShadow position={[0, 0.385, 0]} size={4.2} opacity={0.68} />
+        <BlobShadow position={[0, 0.29, 0]} size={4.0} opacity={0.68} />
 
         {/* Centrally Framed Flagship Monolith 01 (always cleanly assembled in hero gallery) */}
         <TransducerModel
@@ -325,13 +454,253 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
           grilleMaterial="anodized"
           formFactor="monolith"
           scale={2.05}
-          position={[0, 2.58, 0]}
+          position={[0, 2.52, 0]}
           pointerParallax
           frequency={frequency}
           soundEnabled={soundEnabled}
           isReducedMotion={world.reduced}
         />
       </group>
+
+      {/* ================================================================= */}
+      {/* LUXURY PHYSICAL AUDIO SHOWROOM ARCHITECTURE (Revealed Frame 02+)  */}
+      {/* ================================================================= */}
+      <group ref={showroomArchRef}>
+        {/* Coffered Timber & Travertine Architectural Ceiling Beams + Indirect Warm Cove Strips */}
+        {[-5.2, -1.6, 2.0, 5.6].map((cz, ci) => (
+          <group key={`showroom-beam-${ci}`} position={[0, 6.75, cz]}>
+            <mesh>
+              <boxGeometry args={[17.6, 0.26, 0.42]} />
+              <meshStandardMaterial
+                color="#261d16"
+                map={woodMaps.map}
+                roughness={0.58}
+              />
+            </mesh>
+            <mesh position={[0, -0.14, 0.22]}>
+              <boxGeometry args={[14.2, 0.016, 0.025]} />
+              <meshStandardMaterial
+                color="#ffd699"
+                emissive={PALETTE.sodium}
+                emissiveIntensity={0.65}
+              />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Rear Architectural Limestone Portal Passage (Frame 10 Transition Gateway at z = -7.8) */}
+        <group position={[3.2, 2.6, -7.8]}>
+          <mesh position={[-2.2, 0, 0]}>
+            <boxGeometry args={[0.48, 5.2, 0.65]} />
+            <meshStandardMaterial color="#1d222c" map={stoneMaps.map} roughness={0.56} />
+          </mesh>
+          <mesh position={[2.2, 0, 0]}>
+            <boxGeometry args={[0.48, 5.2, 0.65]} />
+            <meshStandardMaterial color="#1d222c" map={stoneMaps.map} roughness={0.56} />
+          </mesh>
+          <mesh position={[0, 2.48, 0]}>
+            <boxGeometry args={[4.88, 0.36, 0.68]} />
+            <meshStandardMaterial color="#2a2018" map={woodMaps.map} roughness={0.52} />
+          </mesh>
+          <mesh position={[0, 2.28, 0.35]}>
+            <boxGeometry args={[3.9, 0.018, 0.02]} />
+            <meshStandardMaterial
+              color={PALETTE.sodium}
+              emissive={PALETTE.sodium}
+              emissiveIntensity={0.75}
+            />
+          </mesh>
+        </group>
+      </group>
+
+      {/* Grounded Architectural Contact Shadows across all 3 Flagship Bays */}
+      {quality !== 'low' && (
+        <ContactShadows
+          position={[0, 0.02, -1.2]}
+          opacity={0.55}
+          scale={18}
+          blur={2.2}
+          far={4.5}
+          frames={1}
+          resolution={256}
+          color="#04060a"
+        />
+      )}
+
+      {/* ================================================================= */}
+      {/* LEFT AUDIOPHILE LISTENING BAY: ALPHA REFERENCE DUO (Frames 03–09) */}
+      {/* ================================================================= */}
+      <group
+        ref={duoBayRef}
+        position={[-5.15, 0, -2.0]}
+        rotation={[0, 0.24, 0]}
+        onPointerOver={handleFlagshipOver('alpha-studio-duo', 'INSPECT REFERENCE DUO')}
+        onPointerOut={handleFlagshipOut}
+        onClick={handleFlagshipClick('alpha-studio-duo')}
+      >
+        <BlobShadow position={[0, 0.015, 0]} size={3.2} opacity={0.58} />
+
+        {/* Slatted Walnut Acoustic Listening Bay Backing Wall */}
+        <group position={[0, 2.15, -0.78]}>
+          <mesh>
+            <boxGeometry args={[3.35, 4.3, 0.14]} />
+            <meshStandardMaterial color="#14110f" roughness={0.78} />
+          </mesh>
+          {Array.from({ length: 11 }, (_, si) => (
+            <mesh key={`duo-slat-${si}`} position={[-1.4 + si * 0.28, 0, 0.09]}>
+              <boxGeometry args={[0.1, 4.05, 0.08]} />
+              <meshStandardMaterial
+                color="#593c28"
+                map={woodMaps.map}
+                roughness={0.52}
+              />
+            </mesh>
+          ))}
+        </group>
+
+        {/* Chamfered Walnut & Brushed-Bronze Audiophile Listening Credenza */}
+        <mesh geometry={duoCredenzaGeo} position={[0, 0.44, 0]} receiveShadow>
+          <meshStandardMaterial
+            color="#4a3222"
+            map={woodMaps.map}
+            roughnessMap={woodMaps.roughnessMap}
+            normalMap={woodMaps.normalMap}
+            roughness={0.44}
+          />
+        </mesh>
+        <mesh position={[0, 0.09, 0.36]}>
+          <boxGeometry args={[2.3, 0.014, 0.02]} />
+          <meshStandardMaterial
+            color={PALETTE.sodium}
+            emissive={PALETTE.sodium}
+            emissiveIntensity={0.65}
+          />
+        </mesh>
+
+        {/* Matched L/R ALPHA Reference Duo Monitors on Brushed Metal Isolation Plinths */}
+        {[-0.74, 0.74].map((dx, di) => (
+          <group
+            key={`flagship-duo-${di}`}
+            position={[dx, 0.82, 0.04]}
+            rotation={[0, di === 0 ? 0.12 : -0.12, 0]}
+          >
+            <mesh position={[0, 0.03, 0]}>
+              <cylinderGeometry args={[0.38, 0.44, 0.06, 32]} />
+              <meshStandardMaterial
+                color="#262b36"
+                normalMap={brushedNormal}
+                metalness={0.88}
+                roughness={0.24}
+              />
+            </mesh>
+            <TransducerModel
+              productId="alpha-studio-duo"
+              finish="brass"
+              grilleMaterial="ribbed"
+              formFactor="monolith"
+              scale={0.84}
+              position={[0, 0.96, 0]}
+              frequency={frequency}
+              soundEnabled={soundEnabled}
+              isReducedMotion={world.reduced}
+            />
+          </group>
+        ))}
+      </group>
+
+      {/* ================================================================= */}
+      {/* RIGHT CINEMATIC LISTENING BAY: ALPHA ARC CINEMA BAR (Frames 05–09)*/}
+      {/* ================================================================= */}
+      <group
+        ref={arcBayRef}
+        position={[5.25, 0, -2.0]}
+        rotation={[0, -0.24, 0]}
+        onPointerOver={handleFlagshipOver('alpha-arc-atmos', 'INSPECT ARC CINEMA BAR')}
+        onPointerOut={handleFlagshipOut}
+        onClick={handleFlagshipClick('alpha-arc-atmos')}
+      >
+        <BlobShadow position={[0, 0.015, 0]} size={3.8} opacity={0.58} />
+
+        {/* Architectural Acoustic Cinema Panel Backdrop (Subtle Luxury Screening Room Context) */}
+        <group position={[0, 2.25, -0.76]}>
+          <mesh>
+            <boxGeometry args={[3.75, 4.3, 0.14]} />
+            <meshStandardMaterial color="#131720" map={stoneMaps.map} roughness={0.68} />
+          </mesh>
+          {/* Recessed Brushed-Bronze Architectural Screen Frame */}
+          <mesh position={[0, 0.15, 0.09]}>
+            <boxGeometry args={[3.28, 1.54, 0.04]} />
+            <meshStandardMaterial color="#5c452d" metalness={0.85} roughness={0.28} />
+          </mesh>
+          <mesh position={[0, 0.15, 0.115]}>
+            <planeGeometry args={[3.14, 1.42]} />
+            <meshStandardMaterial
+              color="#141b28"
+              emissive="#2b3c57"
+              emissiveIntensity={0.32}
+              roughness={0.24}
+              metalness={0.4}
+            />
+          </mesh>
+        </group>
+
+        {/* Wide Horizontal Honed Limestone & Fluted Walnut Cinema Console */}
+        <mesh geometry={arcCredenzaGeo} position={[0, 0.42, 0]} receiveShadow>
+          <meshStandardMaterial
+            color="#292523"
+            map={stoneMaps.map}
+            roughnessMap={stoneMaps.roughnessMap}
+            normalMap={stoneMaps.normalMap}
+            roughness={0.42}
+            metalness={0.24}
+          />
+        </mesh>
+        <mesh position={[0, 0.77, 0]}>
+          <boxGeometry args={[3.38, 0.03, 0.78]} />
+          <meshStandardMaterial
+            color="#4a3322"
+            map={woodMaps.map}
+            roughness={0.45}
+          />
+        </mesh>
+        <mesh position={[0, 0.09, 0.36]}>
+          <boxGeometry args={[3.0, 0.014, 0.02]} />
+          <meshStandardMaterial
+            color={PALETTE.sodium}
+            emissive={PALETTE.sodium}
+            emissiveIntensity={0.65}
+          />
+        </mesh>
+
+        {/* ALPHA Arc Cinema Bar (Actual 3.25:0.54:0.68 Soundbar Proportions Preserved) */}
+        <TransducerModel
+          productId="alpha-arc-atmos"
+          finish="carbon"
+          grilleMaterial="anodized"
+          formFactor="soundbar"
+          scale={0.98}
+          position={[0, 1.07, 0.06]}
+          frequency={frequency}
+          soundEnabled={soundEnabled}
+          isReducedMotion={world.reduced}
+        />
+      </group>
+
+      {/* Dedicated Showroom Bay Key Lights for Reference Duo & Arc Cinema Bar */}
+      <pointLight
+        ref={duoKeyLightRef}
+        position={[-4.6, 3.8, 1.1]}
+        intensity={24}
+        distance={14}
+        color="#fff2de"
+      />
+      <pointLight
+        ref={arcKeyLightRef}
+        position={[4.85, 3.6, 1.1]}
+        intensity={24}
+        distance={14}
+        color="#eef4ff"
+      />
 
       {/* Subtle Low-Contrast Architectural Wall Relief (never collides with foreground typography) */}
       <group ref={backdropTextRef}>

@@ -16,6 +16,11 @@ export const world = {
     blend: 0,
     cutaway: false,
   },
+  flagship: {
+    hoveredId: null as string | null,
+    inspectedId: null as string | null,
+    blend: 0,
+  },
   studio: {
     view: 'hero' as StudioViewPreset,
   },

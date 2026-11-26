@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
@@ -31,6 +31,8 @@ interface ProductFocusPanelProps {
   onConfigureInAtelier: (product: ProductItem, finish: MaterialFinish) => void;
   onCycleProduct: (delta: number) => void;
   onClose: () => void;
+  /** Configurable delay (ms) before automatic return when pointer exits dedicated inspection zone on desktop */
+  autoReturnDelayMs?: number;
 }
 
 function getFieldImage(productId: string): string {
@@ -65,13 +67,43 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
   onConfigureInAtelier,
   onCycleProduct,
   onClose,
+  autoReturnDelayMs = 1400,
 }) => {
+  const [autoReturning, setAutoReturning] = useState(false);
+  const exitTimerRef = useRef<number | null>(null);
+  const hoveringControlRef = useRef(false);
+  const hasEnteredZoneRef = useRef(false);
+
+  const cancelAutoReturn = useCallback(() => {
+    if (exitTimerRef.current !== null) {
+      window.clearTimeout(exitTimerRef.current);
+      exitTimerRef.current = null;
+    }
+    setAutoReturning(false);
+  }, []);
+
+  const scheduleAutoReturn = useCallback(() => {
+    if (hoveringControlRef.current || exitTimerRef.current !== null) return;
+    setAutoReturning(true);
+    exitTimerRef.current = window.setTimeout(() => {
+      exitTimerRef.current = null;
+      setAutoReturning(false);
+      onClose();
+    }, autoReturnDelayMs);
+  }, [autoReturnDelayMs, onClose]);
+
   useEffect(() => {
-    if (!product) return;
+    if (!product) {
+      cancelAutoReturn();
+      hasEnteredZoneRef.current = false;
+      hoveringControlRef.current = false;
+      return;
+    }
 
     window.lenis?.stop();
 
     const onKeyDown = (e: KeyboardEvent) => {
+      cancelAutoReturn();
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
@@ -82,12 +114,53 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
       }
     };
 
+    // Desktop fine-pointer automatic return when pointer exits dedicated inspection area
+    const canHover =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(pointer: fine)').matches;
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!canHover || window.innerWidth < 768) return;
+      if (e.buttons !== 0 || hoveringControlRef.current) {
+        cancelAutoReturn();
+        return;
+      }
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      // Dedicated inspection zone: central 3D product stage + right inspection drawer (outer 7% left/top/bottom margin triggers return)
+      const insideZone =
+        e.clientX >= w * 0.08 &&
+        e.clientX <= w * 0.99 &&
+        e.clientY >= 64 &&
+        e.clientY <= h - 28;
+
+      if (insideZone) {
+        hasEnteredZoneRef.current = true;
+        cancelAutoReturn();
+      } else if (hasEnteredZoneRef.current) {
+        scheduleAutoReturn();
+      }
+    };
+
+    const onDocMouseLeave = () => {
+      if (!canHover || window.innerWidth < 768) return;
+      if (hasEnteredZoneRef.current && !hoveringControlRef.current) {
+        scheduleAutoReturn();
+      }
+    };
+
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('pointermove', onPointerMove);
+    document.documentElement.addEventListener('mouseleave', onDocMouseLeave);
     return () => {
+      cancelAutoReturn();
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      document.documentElement.removeEventListener('mouseleave', onDocMouseLeave);
       window.lenis?.start();
     };
-  }, [product, onClose, onCycleProduct]);
+  }, [product, onClose, onCycleProduct, cancelAutoReturn, scheduleAutoReturn]);
 
   const idx = product
     ? ALPHA_PRODUCTS.findIndex((p) => p.id === product.id)
@@ -104,18 +177,34 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            onPointerEnter={() => {
+              hoveringControlRef.current = true;
+              cancelAutoReturn();
+            }}
+            onPointerLeave={() => {
+              hoveringControlRef.current = false;
+            }}
             className="fixed z-50 top-20 left-4 sm:left-8 flex flex-wrap items-center gap-2 pointer-events-auto"
           >
             <button
               type="button"
               data-testid="focus-back-collection"
               onClick={onClose}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#f1ece2] text-[#0b0e13] hover:bg-[#f2a33a] shadow-[0_12px_32px_rgba(0,0,0,0.6)] mono-label text-[10px] font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#f1ece2] text-[#0b0e13] hover:bg-[#e5dccb] shadow-[0_12px_32px_rgba(0,0,0,0.6)] mono-label text-[10px] font-semibold transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Collection</span>
               <span className="hidden sm:inline opacity-55 ml-1">ESC</span>
             </button>
+
+            {autoReturning && (
+              <span
+                data-testid="focus-auto-returning"
+                className="px-3 py-2 rounded-full glass-panel mono-label text-[10px] text-[#f2a33a]"
+              >
+                Returning to Collection…
+              </span>
+            )}
 
             <button
               type="button"
@@ -161,6 +250,14 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
             key="focus-panel"
             data-testid="focus-panel"
             data-lenis-prevent
+            onPointerEnter={() => {
+              hoveringControlRef.current = true;
+              hasEnteredZoneRef.current = true;
+              cancelAutoReturn();
+            }}
+            onPointerLeave={() => {
+              hoveringControlRef.current = false;
+            }}
             initial={{ opacity: 0, x: 40, y: 20 }}
             animate={{ opacity: 1, x: 0, y: 0 }}
             exit={{ opacity: 0, x: 40, y: 20 }}

@@ -260,7 +260,7 @@ test.describe('ALPHA RESONANCE WORLD — Transformed 5-Act Flagship Experience',
   test('07 / @visual: captures every transformed station, world, Sound Plaza inspection, Studio cutaway, and verifies zero console errors', async ({
     page,
   }, testInfo) => {
-    test.slow();
+    test.setTimeout(360000);
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
     page.on('console', (msg) => {
@@ -283,7 +283,28 @@ test.describe('ALPHA RESONANCE WORLD — Transformed 5-Act Flagship Experience',
       path: `test-results/visual/${testInfo.project.name}-silence-unfolding.png`,
     });
 
-    // 2. Flagship Monolith 01 (p = 0.22 — verify zero copper slab obstruction)
+    // 1b. Complete 10-Frame Flagship Showroom Checkpoints (u = 0.00..1.00, p = u * 0.30)
+    const flagshipCheckpoints = [
+      ['flagship-u000-hero', 0.0],
+      ['flagship-u012-expand', 0.036],
+      ['flagship-u023-duo-entry', 0.069],
+      ['flagship-u036-duo-reveal', 0.108],
+      ['flagship-u046-duo-inspect', 0.138],
+      ['flagship-u059-arc-reveal', 0.177],
+      ['flagship-u069-arc-inspect', 0.207],
+      ['flagship-u084-master-trio', 0.252],
+      ['flagship-u093-brand-statement', 0.279],
+      ['flagship-u100-portal-exit', 0.299],
+    ] as const;
+    for (const [label, pVal] of flagshipCheckpoints) {
+      await scrollToProgress(page, pVal);
+      await page.waitForTimeout(320);
+      await page.screenshot({
+        path: `test-results/visual/${testInfo.project.name}-${label}.png`,
+      });
+    }
+
+    // 2. Flagship Monolith 01 rest station (p = 0.22 — 3-product luxury showroom master shot)
     await goToStation(page, 'monolith');
     await page.waitForTimeout(350);
     await page.screenshot({

@@ -3,7 +3,6 @@ import { Canvas } from '@react-three/fiber';
 import {
   PerformanceMonitor,
   Environment,
-  Lightformer,
 } from '@react-three/drei';
 import * as THREE from 'three';
 import { PALETTE } from '../../world/palette';
@@ -81,6 +80,9 @@ const AtmosphericHorizon: React.FC<{ quality: QualityTier }> = ({ quality }) => 
           float band = smoothstep(-0.04, 0.16, h) * (1.0 - smoothstep(0.16, 0.56, h));
           vec3 col = mix(uHorizon, uZenith, smoothstep(0.0, 0.68, max(h, 0.0)));
           col = mix(col, uTwilight, band * 0.78);
+          // LYGIA-inspired screen-space IGN dithering eliminates dark-mode 8-bit gradient banding
+          float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+          col += dither / 255.0;
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -176,14 +178,18 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
   const dpr = QUALITY_PRESETS[quality].dpr;
   const canDragModel = isFocusActive || world.station === 'atelier';
 
+  const activePointerIdRef = useRef<number | null>(null);
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!canDragModel) return;
+    if (!canDragModel || activePointerIdRef.current !== null) return;
+    activePointerIdRef.current = e.pointerId;
+    e.currentTarget.setPointerCapture(e.pointerId);
     setIsDragging(true);
     lastPointerRef.current = { x: e.clientX, y: e.clientY };
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging) return;
+    if (!isDragging || activePointerIdRef.current !== e.pointerId) return;
     const dx = e.clientX - lastPointerRef.current.x;
     const dy = e.clientY - lastPointerRef.current.y;
     lastPointerRef.current = { x: e.clientX, y: e.clientY };
@@ -194,7 +200,12 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
     );
   };
 
-  const handlePointerUp = () => {
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (activePointerIdRef.current !== e.pointerId) return;
+    activePointerIdRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
     setIsDragging(false);
   };
 
@@ -217,7 +228,7 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
           antialias: maxTier !== 'low',
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.2,
+          toneMappingExposure: 1.06,
         }}
       >
         <color attach="background" args={[PALETTE.ink]} />
@@ -246,43 +257,12 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
           color={PALETTE.cobalt}
         />
 
-        {/* Procedural Studio IBL Environment (independent Suspense so WebGL renders frame 1) */}
+        {/* CC0 Poly Haven 1K Studio HDRI IBL (independent Suspense so WebGL renders frame 1) */}
         <Suspense fallback={null}>
-          <Environment resolution={maxTier === 'low' ? 96 : 256} frames={1}>
-            <Lightformer
-              intensity={3.2}
-              rotation-x={Math.PI / 2}
-              position={[0, 8, 2]}
-              scale={[16, 8, 1]}
-              color={PALETTE.bone}
-            />
-            <Lightformer
-              intensity={2.0}
-              position={[0, 3.5, 9]}
-              scale={[12, 4, 1]}
-              color="#fff6ea"
-            />
-            <Lightformer
-              intensity={2.4}
-              rotation-y={-Math.PI / 2}
-              position={[8, 2.5, 0]}
-              scale={[12, 4.5, 1]}
-              color={PALETTE.sodium}
-            />
-            <Lightformer
-              intensity={2.2}
-              rotation-y={Math.PI / 2}
-              position={[-8, 2.5, 0]}
-              scale={[12, 4.5, 1]}
-              color={PALETTE.cobalt}
-            />
-            <Lightformer
-              intensity={1.4}
-              position={[0, 4, -9]}
-              scale={[10, 3, 1]}
-              color="#c8d8f8"
-            />
-          </Environment>
+          <Environment
+            files="/hdri/studio_small_09_1k.hdr"
+            environmentIntensity={0.56}
+          />
         </Suspense>
 
         {/* Seamless Atmospheric Sky & Radial Obsidian Ground */}

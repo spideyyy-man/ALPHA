@@ -343,8 +343,8 @@ export default function App() {
       tlRef.current = tl;
 
       const WINDOWS: Record<StationId, { fadeIn: number; fadeOut: number }> = {
-        silence: { fadeIn: 0, fadeOut: 0.056 },
-        monolith: { fadeIn: 0.165, fadeOut: 0.275 },
+        silence: { fadeIn: 0, fadeOut: 0.036 },
+        monolith: { fadeIn: 0.068, fadeOut: 0.282 },
         worlds: { fadeIn: 0.305, fadeOut: 0.594 },
         exhibition: { fadeIn: 0.602, fadeOut: 0.832 },
         atelier: { fadeIn: 0.848, fadeOut: 0.975 },
@@ -391,14 +391,18 @@ export default function App() {
             tl.fromTo(
               kineticWords,
               {
-                yPercent: isWeight ? 115 : 100,
+                yPercent: isWeight ? 115 : 102,
+                rotateX: isWeight ? -44 : -28,
+                filter: 'blur(5px)',
                 opacity: 0,
               },
               {
                 yPercent: 0,
+                rotateX: 0,
+                filter: 'blur(0px)',
                 opacity: 1,
-                duration: isWeight ? 0.026 : 0.018,
-                stagger: isWeight ? 0.005 : 0.003,
+                duration: isWeight ? 0.028 : 0.02,
+                stagger: isWeight ? 0.005 : 0.0035,
                 ease: isWeight ? 'power4.out' : 'power3.out',
               },
               fadeIn
@@ -614,7 +618,7 @@ export default function App() {
           onCustomizeInStudio={() =>
             handleConfigureInStudio(ALPHA_PRODUCTS[0], 'titanium', 'hero')
           }
-          onInspectFullSpecs={() => setInspectedProduct(ALPHA_PRODUCTS[0])}
+          onInspectFullSpecs={(p) => setInspectedProduct(p ?? ALPHA_PRODUCTS[0])}
         />
         {mode === 'flow' && (
           <section className="px-5 sm:px-10 lg:px-16 py-12 border-t border-[#f1ece2]/10 pointer-events-auto">

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useMemo } from 'react';
 import { useFrame, ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ALPHA_PRODUCTS, FINISH_CONFIGS } from '../../../data/productData';
@@ -13,6 +13,10 @@ import {
   exhibitProgressAt,
 } from '../../../world/journey';
 import { acousticEngine } from '../../../utils/audioEngine';
+import {
+  getBrushedNormalTexture,
+  getStoneConcreteMaps,
+} from '../../../world/materials/acousticTextures';
 import { SpeakerLite } from '../SpeakerLite';
 import { BlobShadow } from '../BlobShadow';
 import { LightShaft } from '../LightShaft';
@@ -69,8 +73,11 @@ export const Exhibition: React.FC<ExhibitionProps> = ({
   const smoothActiveCoordRef = useRef<number>(0);
   const hoverAmountsRef = useRef<number[]>(ALPHA_PRODUCTS.map(() => 0));
   const illuminationRef = useRef<number[]>(ALPHA_PRODUCTS.map((_, i) => (i === 0 ? 1 : 0.25)));
+  const lastClickTimeRef = useRef<number>(0);
 
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const stoneMaps = useMemo(() => getStoneConcreteMaps(), []);
+  const brushedNormal = useMemo(() => getBrushedNormalTexture(), []);
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
@@ -96,18 +103,22 @@ export const Exhibition: React.FC<ExhibitionProps> = ({
       dt
     );
     const activeCoord = smoothActiveCoordRef.current;
+    const activePhi = Math.PI / 2 + activeCoord * (Math.PI / 4);
 
     for (let i = 0; i < ALPHA_PRODUCTS.length; i++) {
       const prod = ALPHA_PRODUCTS[i];
       const matches = activeCategory === 'all' || prod.category === activeCategory;
 
-      // Circular angular separation [0..4]
-      const rawDiff = Math.abs(i - activeCoord);
-      const dist = Math.min(rawDiff, ALPHA_PRODUCTS.length - rawDiff);
+      // Signed shortest circular angular difference in [-4..+4]
+      let signedDiff = i - activeCoord;
+      while (signedDiff > 4) signedDiff -= 8;
+      while (signedDiff < -4) signedDiff += 8;
+      const dist = Math.abs(signedDiff);
 
-      // Smooth continuous falloff: 0 -> 1.0, 1 -> 0.53, 2 -> 0.28, 3 -> 0.15, 4 -> 0.14
+      // Continuous position-based lighting falloff:
+      // Center (0) -> 1.00 | 1st L/R (1) -> 0.62 | 2nd L/R (2) -> 0.38 | Far (3+) -> 0.16
       const positionIllum = matches
-        ? Math.max(0.14, Math.pow(0.53, Math.pow(dist, 1.02)))
+        ? Math.max(0.16, Math.pow(0.62, Math.pow(dist, 0.95)))
         : 0.08;
 
       const isHov =
@@ -128,41 +139,82 @@ export const Exhibition: React.FC<ExhibitionProps> = ({
             : 0.22
           : 1.0;
 
-      const finalIllum = Math.min(1.18, (positionIllum + hov * 0.44) * focusFactor);
+      const finalIllum = Math.min(1.18, (positionIllum + hov * 0.42) * focusFactor);
       illuminationRef.current[i] = finalIllum;
+
+      // Curated 5-Product Showroom Stage Curve:
+      // Center product sits at r = EXHIBITION_PLINTH_RADIUS (5.05m from camera, dominant scale);
+      // 1st L/R sit at ±1.92m lateral, stepped 1.12m back; 2nd L/R sit at ±3.55m lateral, stepped 2.65m back.
+      // Products with dist > 2.45 recess smoothly below the stage so zero background pedestals scatter the view.
+      const rawPhi = Math.PI / 2 + i * (Math.PI / 4);
+      let targetPx = EXHIBITION_CENTER.x + EXHIBITION_PLINTH_RADIUS * Math.cos(rawPhi);
+      let targetPz = EXHIBITION_CENTER.z + EXHIBITION_PLINTH_RADIUS * Math.sin(rawPhi);
+
+      if (!world.focus.active) {
+        const fwdX = Math.cos(activePhi);
+        const fwdZ = Math.sin(activePhi);
+        const rightX = -Math.sin(activePhi);
+        const rightZ = Math.cos(activePhi);
+
+        const absD = Math.abs(signedDiff);
+        const sign = Math.sign(signedDiff);
+        const lateral =
+          sign * (absD <= 1 ? absD * 1.92 : 1.92 + (absD - 1) * 1.62);
+        const depthStep = Math.pow(absD, 1.24) * 1.14;
+        const forwardR = EXHIBITION_PLINTH_RADIUS - depthStep;
+
+        targetPx = EXHIBITION_CENTER.x + fwdX * forwardR + rightX * lateral;
+        targetPz = EXHIBITION_CENTER.z + fwdZ * forwardR + rightZ * lateral;
+      }
 
       const plinth = plinthRefs.current[i];
       if (plinth) {
-        const centerLift = Math.max(0, 1 - dist * 0.9) * 0.24;
-        const targetY = matches ? centerLift + hov * 0.08 : -1.2;
-        plinth.position.y = THREE.MathUtils.damp(plinth.position.y, targetY, 7, dt);
+        const inFrontArc = world.focus.active || dist <= 2.48;
+        const centerLift = Math.max(0, 1 - dist * 0.42) * 0.18;
+        const targetY = matches && inFrontArc ? centerLift + hov * 0.08 : -2.6;
+        plinth.position.x = THREE.MathUtils.damp(plinth.position.x, targetPx, 10, dt);
+        plinth.position.y = THREE.MathUtils.damp(plinth.position.y, targetY, 9, dt);
+        plinth.position.z = THREE.MathUtils.damp(plinth.position.z, targetPz, 10, dt);
+        plinth.visible = plinth.position.y > -2.1;
       }
 
       const spk = speakerRefs.current[i];
       if (spk) {
-        const phi = Math.PI / 2 + i * (Math.PI / 4);
-        const baseRotY = -phi + Math.PI / 2;
-        const hoverTurn = hov * 0.26;
-        spk.rotation.y = THREE.MathUtils.damp(spk.rotation.y, baseRotY + hoverTurn, 8, dt);
+        // Face the camera along the active showroom axis with a subtle inward gallery toe-in
+        const faceRotY = world.focus.active
+          ? -rawPhi + Math.PI / 2
+          : -activePhi + Math.PI / 2 - signedDiff * 0.16;
+        const hoverTurn = hov * 0.22;
+        spk.rotation.y = THREE.MathUtils.damp(spk.rotation.y, faceRotY + hoverTurn, 8, dt);
 
-        const targetLiftY = 1.14 + hov * 0.13;
+        const targetLiftY = 0.72 + hov * 0.11;
         spk.position.y = THREE.MathUtils.damp(spk.position.y, targetLiftY, 9, dt);
 
-        const targetScale = 1 + hov * 0.065;
+        // Dominant center product (1.22x), 1st L/R (0.94x), 2nd L/R (0.80x)
+        const hierarchyScale = world.focus.active
+          ? 1.0
+          : dist < 0.5
+          ? 1.22 - dist * 0.42
+          : dist < 1.5
+          ? 0.94 - (dist - 1) * 0.14
+          : dist < 2.5
+          ? 0.8 - (dist - 2) * 0.1
+          : 0.65;
+        const targetScale = hierarchyScale + hov * 0.06;
         const nextScale = THREE.MathUtils.damp(spk.scale.x, targetScale, 9, dt);
         spk.scale.setScalar(nextScale);
       }
 
       const ringMat = ringMatRefs.current[i];
       if (ringMat) {
-        ringMat.emissiveIntensity = 0.08 + finalIllum * 1.48;
+        ringMat.emissiveIntensity = 0.05 + finalIllum * 0.45;
       }
 
       const pedMat = shaftMatRefs.current[i];
       if (pedMat) {
         _tmpCol.copy(_basePedestalDim).lerp(_basePedestalActive, Math.min(1, finalIllum));
         pedMat.color.copy(_tmpCol);
-        pedMat.envMapIntensity = 0.3 + finalIllum * 1.15;
+        pedMat.envMapIntensity = 0.35 + finalIllum * 1.2;
       }
     }
 
@@ -250,12 +302,15 @@ export const Exhibition: React.FC<ExhibitionProps> = ({
   const handlePlinthClick = (i: number) => (e: ThreeEvent<MouseEvent>) => {
     if (world.station !== 'exhibition' || world.focus.active) return;
     e.stopPropagation();
+    const now = performance.now();
+    if (now - lastClickTimeRef.current < 320) return;
+    lastClickTimeRef.current = now;
     setWorldCursor(null);
     acousticEngine.playClick(620);
     if (i === currentExhibit) {
       onFocusProduct(i);
     } else {
-      // Smoothly rotate carousel to tapped/clicked product and inspect it
+      // Smoothly rotate carousel to tapped/clicked product or stand and open its inspection
       onSelectExhibit(i);
       onFocusProduct(i);
     }
@@ -278,43 +333,35 @@ export const Exhibition: React.FC<ExhibitionProps> = ({
 
   return (
     <group ref={groupRef}>
-      {/* Brushed Dark Basalt Plaza Disc */}
+      {/* Restrained Dark Architectural Showroom Floor (No Oversized Circular Pizza Disc) */}
       <mesh
-        position={[EXHIBITION_CENTER.x, 0.02, EXHIBITION_CENTER.z]}
+        position={[EXHIBITION_CENTER.x, 0.015, EXHIBITION_CENTER.z]}
         rotation={[-Math.PI / 2, 0, 0]}
         receiveShadow
       >
-        <circleGeometry args={[13.6, 72]} />
+        <planeGeometry args={[28, 28]} />
         <meshStandardMaterial
-          color="#101520"
-          metalness={0.62}
-          roughness={0.38}
+          color="#0c0f16"
+          map={stoneMaps.map}
+          roughnessMap={stoneMaps.roughnessMap}
+          normalMap={stoneMaps.normalMap}
+          metalness={0.38}
+          roughness={0.48}
         />
       </mesh>
 
-      {/* Outer Hairline Cobalt Architectural Ring + Inner Subtle Calibration Ring */}
+      {/* Subtle Warm Bronze Architectural Gallery Track */}
       <mesh
-        position={[EXHIBITION_CENTER.x, 0.032, EXHIBITION_CENTER.z]}
+        position={[EXHIBITION_CENTER.x, 0.025, EXHIBITION_CENTER.z]}
         rotation={[Math.PI / 2, 0, 0]}
       >
-        <torusGeometry args={[10.2, 0.032, 16, 96]} />
+        <torusGeometry args={[EXHIBITION_PLINTH_RADIUS, 0.01, 10, 96]} />
         <meshStandardMaterial
-          color={PALETTE.cobalt}
-          emissive={PALETTE.cobalt}
-          emissiveIntensity={1.25}
-          toneMapped={false}
-        />
-      </mesh>
-      <mesh
-        position={[EXHIBITION_CENTER.x, 0.03, EXHIBITION_CENTER.z]}
-        rotation={[Math.PI / 2, 0, 0]}
-      >
-        <torusGeometry args={[EXHIBITION_PLINTH_RADIUS, 0.015, 10, 96]} />
-        <meshStandardMaterial
-          color={PALETTE.sodium}
+          color="#785a36"
+          metalness={0.88}
+          roughness={0.26}
           emissive={PALETTE.sodium}
-          emissiveIntensity={0.42}
-          toneMapped={false}
+          emissiveIntensity={0.18}
         />
       </mesh>
 
@@ -374,6 +421,8 @@ export const Exhibition: React.FC<ExhibitionProps> = ({
           activeCategory === 'all' || product.category === activeCategory;
         const isHovered = hoveredIdx === i;
         const isActive = i === activeIdx;
+        const rawDiff = Math.abs(i - activeIdx);
+        const dist = Math.min(rawDiff, ALPHA_PRODUCTS.length - rawDiff);
         const showShaft = (isFocused || isHovered || isActive) && matches;
 
         return (
@@ -383,60 +432,81 @@ export const Exhibition: React.FC<ExhibitionProps> = ({
               plinthRefs.current[i] = el;
             }}
             position={[px, 0, pz]}
+            onClick={handlePlinthClick(i)}
+            onPointerOver={handlePlinthOver(i)}
+            onPointerOut={handlePlinthOut}
           >
-            {/* Solid Two-Tier Architectural Museum Pedestal */}
-            <mesh position={[0, 0.11, 0]} receiveShadow>
-              <cylinderGeometry args={[1.08, 1.15, 0.22, 36]} />
+            {/* Generous Full-Unit Interactive Hit Volume (Stand + Product + Selection Area) */}
+            <mesh position={[0, 1.05, 0]} visible={false}>
+              <cylinderGeometry args={[1.18, 1.18, 2.2, 16]} />
+              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            </mesh>
+
+            {/* Architectural Showroom Display Plinth (Proportionate 0.68m Height for Dominant Eye-Level Product Framing) */}
+            <mesh position={[0, 0.04, 0]} receiveShadow>
+              <cylinderGeometry args={[0.92, 0.98, 0.08, 48]} />
               <meshStandardMaterial
-                color={matches ? '#11151f' : '#090b10'}
-                metalness={0.82}
+                color={matches ? '#10141d' : '#080a0f'}
+                metalness={0.84}
                 roughness={0.28}
               />
             </mesh>
-            <mesh
-              position={[0, 0.65, 0]}
-              onClick={handlePlinthClick(i)}
-              onPointerOver={handlePlinthOver(i)}
-              onPointerOut={handlePlinthOut}
-              receiveShadow
-            >
-              <cylinderGeometry args={[0.9, 0.98, 0.9, 36]} />
+            {/* Recessed Warm Bronze Shadow-Gap Reveal */}
+            <mesh position={[0, 0.12, 0]}>
+              <cylinderGeometry args={[0.72, 0.74, 0.08, 36]} />
+              <meshStandardMaterial
+                color="#6e5233"
+                metalness={0.92}
+                roughness={0.24}
+              />
+            </mesh>
+            {/* Honed Obsidian & Brushed Metal Display Column */}
+            <mesh position={[0, 0.41, 0]} receiveShadow>
+              <cylinderGeometry args={[0.84, 0.88, 0.5, 48]} />
               <meshStandardMaterial
                 ref={(el) => {
                   shaftMatRefs.current[i] = el;
                 }}
                 color={matches ? '#181d28' : '#0b0d12'}
+                normalMap={brushedNormal}
+                metalness={0.82}
+                roughness={0.24}
+              />
+            </mesh>
+            {/* Top Acoustic Isolation Pad */}
+            <mesh position={[0, 0.68, 0]}>
+              <cylinderGeometry args={[0.8, 0.84, 0.04, 48]} />
+              <meshStandardMaterial
+                color="#0e1118"
                 metalness={0.78}
-                roughness={0.28}
+                roughness={0.32}
               />
             </mesh>
 
-            {/* Plinth Emissive Finish Ring (continuously driven by angular distance + hover) */}
-            <mesh position={[0, 1.11, 0]} rotation={[Math.PI / 2, 0, 0]}>
-              <torusGeometry args={[0.88, 0.02, 12, 42]} />
+            {/* Machined Bevel Finish Ring (continuously driven by angular distance + hover) */}
+            <mesh position={[0, 0.702, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.81, 0.013, 14, 48]} />
               <meshStandardMaterial
                 ref={(el) => {
                   ringMatRefs.current[i] = el;
                 }}
                 color={finishCfg.ringColor}
+                metalness={0.92}
+                roughness={0.2}
                 emissive={finishCfg.ringColor}
-                emissiveIntensity={0.4}
-                toneMapped={false}
+                emissiveIntensity={0.24}
               />
             </mesh>
 
-            <BlobShadow position={[0, 1.12, 0]} size={1.65} opacity={0.62} />
+            <BlobShadow position={[0, 0.71, 0]} size={1.55} opacity={0.62} />
 
             {/* Speaker Object (smooth hover elevation/scale + continuous position illumination) */}
             <group
               ref={(el) => {
                 speakerRefs.current[i] = el;
               }}
-              position={[0, 1.14, 0]}
+              position={[0, 0.72, 0]}
               rotation={[0, rotY, 0]}
-              onClick={handlePlinthClick(i)}
-              onPointerOver={handlePlinthOver(i)}
-              onPointerOut={handlePlinthOut}
             >
               {isFocused ? (
                 <TransducerModel
@@ -444,8 +514,8 @@ export const Exhibition: React.FC<ExhibitionProps> = ({
                   finish={focusFinish}
                   grilleMaterial="anodized"
                   formFactor={product.formFactor}
-                  scale={product.formFactor === 'soundbar' ? 0.5 : 0.62}
-                  position={[0, 0.66, 0]}
+                  scale={product.formFactor === 'soundbar' ? 0.54 : 0.68}
+                  position={[0, 0.72, 0]}
                   getExplosion={() => (focusCutaway ? 0.92 : 0)}
                   explosionScale={1.32}
                   enclosureLift={1.15}
@@ -461,10 +531,10 @@ export const Exhibition: React.FC<ExhibitionProps> = ({
                   isAccessory={product.category === 'accessories'}
                   scale={
                     product.formFactor === 'soundbar'
-                      ? 0.46
+                      ? 0.54
                       : product.id === 'alpha-studio-duo'
-                      ? 0.5
-                      : 0.56
+                      ? 0.58
+                      : 0.68
                   }
                   highlight={isHovered ? 0.85 : isActive ? 0.5 : 0}
                   illuminationRef={illuminationRef}
@@ -473,44 +543,34 @@ export const Exhibition: React.FC<ExhibitionProps> = ({
               )}
             </group>
 
-            {/* Refined Etched Museum Plaque Nameplate (crisp slender scale — fixes blocky 3D text) */}
-            {(isActive || isHovered) && matches && !isFocused && (
-              <group position={[0, 0.64, 0]} rotation={[0, rotY, 0]}>
-                <mesh position={[0, 0, 0.985]}>
-                  <boxGeometry args={[1.18, 0.28, 0.018]} />
+            {/* Low-Profile Angled Architectural Spec Plaque Integrated on Front Edge */}
+            {matches && !isFocused && dist <= 2.2 && (
+              <group position={[0, 0.44, 0]} rotation={[0, rotY, 0]}>
+                <mesh position={[0, 0, 0.86]} rotation={[-0.18, 0, 0]}>
+                  <boxGeometry args={[1.02, 0.22, 0.016]} />
                   <meshStandardMaterial
                     color="#0a0d13"
-                    metalness={0.82}
-                    roughness={0.32}
-                  />
-                </mesh>
-                {/* Thin top brass accent hairline on plaque */}
-                <mesh position={[0, 0.135, 0.996]}>
-                  <boxGeometry args={[0.92, 0.008, 0.008]} />
-                  <meshStandardMaterial
-                    color={finishCfg.ringColor}
-                    emissive={finishCfg.ringColor}
-                    emissiveIntensity={isHovered ? 1.4 : 0.75}
-                    toneMapped={false}
+                    metalness={0.84}
+                    roughness={0.3}
                   />
                 </mesh>
                 <WorldText
-                  position={[0, 0.032, 1.005]}
-                  fontSize={0.072}
-                  letterSpacing={0.09}
-                  color={PALETTE.bone}
-                  opacity={0.96}
+                  position={[0, 0.025, 0.876]}
+                  fontSize={0.06}
+                  letterSpacing={0.08}
+                  color={isActive || isHovered ? PALETTE.bone : '#9ea5b2'}
+                  opacity={isActive || isHovered ? 0.96 : 0.65}
                 >
                   {product.name.replace('ALPHA ', '').toUpperCase()}
                 </WorldText>
                 <WorldText
-                  position={[0, -0.058, 1.005]}
-                  fontSize={0.052}
-                  letterSpacing={0.14}
-                  color={isHovered ? PALETTE.sodium : '#9ea5b2'}
-                  opacity={0.92}
+                  position={[0, -0.048, 0.876]}
+                  fontSize={0.045}
+                  letterSpacing={0.12}
+                  color={isHovered ? PALETTE.sodium : '#7f8796'}
+                  opacity={isActive || isHovered ? 0.9 : 0.55}
                 >
-                  {isHovered ? `INSPECT · $${product.price}` : `$${product.price}`}
+                  {isHovered ? `SELECT · $${product.price}` : `$${product.price}`}
                 </WorldText>
               </group>
             )}

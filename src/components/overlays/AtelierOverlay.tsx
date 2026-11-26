@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Check,
   RotateCcw,
@@ -6,6 +7,8 @@ import {
   Eye,
   BookmarkCheck,
   Sparkles,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import {
   FINISH_CONFIGS,
@@ -99,9 +102,30 @@ export const AtelierOverlay: React.FC<AtelierOverlayProps> = ({
   );
   const [savedCode, setSavedCode] = useState<string | null>(null);
 
+  const selectedModelIdx = Math.max(
+    0,
+    ATELIER_MODELS.findIndex((m) => m.formFactor === formFactor)
+  );
   const selectedModel =
-    ATELIER_MODELS.find((m) => m.formFactor === formFactor) ??
-    ATELIER_MODELS[0];
+    ATELIER_MODELS[selectedModelIdx] ?? ATELIER_MODELS[0];
+  const prevModel =
+    ATELIER_MODELS[
+      (selectedModelIdx - 1 + ATELIER_MODELS.length) % ATELIER_MODELS.length
+    ];
+  const nextModel =
+    ATELIER_MODELS[(selectedModelIdx + 1) % ATELIER_MODELS.length];
+
+  const handleStepModel = (delta: number) => {
+    const nextIdx =
+      (selectedModelIdx + delta + ATELIER_MODELS.length) %
+      ATELIER_MODELS.length;
+    const target = ATELIER_MODELS[nextIdx];
+    if (target) {
+      acousticEngine.playClick(delta > 0 ? 640 : 520);
+      onResetRotation();
+      onSelectFormFactor(target.formFactor);
+    }
+  };
   const catalogProduct =
     ALPHA_PRODUCTS.find((p) => p.id === selectedModel.productId) ??
     ALPHA_PRODUCTS[0];
@@ -218,26 +242,54 @@ export const AtelierOverlay: React.FC<AtelierOverlayProps> = ({
           className="w-full md:w-[376px] glass-panel rounded-2xl p-4 sm:p-5 flex flex-col pointer-events-auto max-h-[46vh] md:max-h-[82vh]"
           data-lenis-prevent
         >
-          {/* Console Header + Mobile Camera View Strip */}
+          {/* Console Header + Directional Product Navigation Arrows */}
           <div className="shrink-0 space-y-2.5 pb-3 border-b border-[#f1ece2]/10">
-            <div className="flex items-baseline justify-between gap-2">
-              <div>
-                <div className="mono-label text-[10px] text-[#f2a33a]">
-                  BESPOKE STUDIO
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="mono-label text-[9px] text-[#f1ece2]/45">
+                  {`BESPOKE STUDIO · 0${selectedModelIdx + 1} / 0${ATELIER_MODELS.length}`}
                 </div>
-                <h2 className="font-display font-bold uppercase tracking-[-0.025em] text-[#f1ece2] text-lg sm:text-2xl leading-none mt-0.5">
-                  Configure Build
-                </h2>
+                <motion.h2
+                  key={selectedModel.productId}
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                  className="font-display font-bold tracking-[-0.025em] text-[#f1ece2] text-base sm:text-xl leading-tight mt-0.5 truncate"
+                >
+                  {selectedModel.name}
+                </motion.h2>
               </div>
-              <button
-                type="button"
-                onClick={() => onInspectProduct(catalogProduct)}
-                data-testid="studio-full-specs"
-                className="inline-flex items-center gap-1 mono-label text-[10px] text-[#f1ece2]/65 hover:text-[#f2a33a] transition-colors cursor-pointer"
-              >
-                <Eye className="w-3 h-3" />
-                <span>SPECS</span>
-              </button>
+
+              {/* Directional Studio Product Switcher Arrows */}
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  data-testid="studio-prev-product"
+                  aria-label={`Previous Product: ${prevModel.name}`}
+                  onClick={() => handleStepModel(-1)}
+                  className="p-2 rounded-full border border-[#f1ece2]/14 text-[#f1ece2]/80 hover:text-[#f1ece2] hover:border-[#f1ece2]/45 transition-all cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  data-testid="studio-next-product"
+                  aria-label={`Next Product: ${nextModel.name}`}
+                  onClick={() => handleStepModel(1)}
+                  className="p-2 rounded-full border border-[#f1ece2]/14 text-[#f1ece2]/80 hover:text-[#f1ece2] hover:border-[#f1ece2]/45 transition-all cursor-pointer"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onInspectProduct(catalogProduct)}
+                  data-testid="studio-full-specs"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-[#f1ece2]/14 mono-label text-[9px] text-[#f1ece2]/75 hover:text-[#f1ece2] hover:border-[#f1ece2]/40 transition-colors cursor-pointer"
+                >
+                  <Eye className="w-3 h-3" />
+                  <span>SPECS</span>
+                </button>
+              </div>
             </div>
 
             {/* Mobile View Preset Pills */}
@@ -309,7 +361,7 @@ export const AtelierOverlay: React.FC<AtelierOverlayProps> = ({
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-1.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-1 gap-1.5">
                     {FINISH_CONFIGS.map((f) => {
                       const active = f.id === currentFinish;
                       return (
@@ -322,21 +374,32 @@ export const AtelierOverlay: React.FC<AtelierOverlayProps> = ({
                             acousticEngine.playClick(620);
                             onSelectFinish(f.id);
                           }}
-                          className={`flex items-center justify-between gap-3 px-3 py-2 rounded-xl border text-left transition-all cursor-pointer ${
+                          className={`group flex items-center justify-between gap-2.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border text-left transition-all duration-200 cursor-pointer ${
                             active
-                              ? 'border-[#f2a33a] bg-[#f2a33a]/12 text-[#f1ece2]'
-                              : 'border-[#f1ece2]/10 bg-[#0b0e13]/50 text-[#f1ece2]/75 hover:border-[#f1ece2]/35'
+                              ? 'border-[#f2a33a] bg-[#f2a33a]/14 text-[#f1ece2] shadow-[0_4px_18px_rgba(242,163,58,0.16)]'
+                              : 'border-[#f1ece2]/12 bg-[#0b0e13]/55 text-[#f1ece2]/75 hover:border-[#f1ece2]/38 hover:bg-[#121722]/80 hover:-translate-y-[1px]'
                           }`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <span
-                              className="w-5 h-5 rounded-full border border-white/25 shrink-0 shadow-inner"
+                              className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full shrink-0 relative flex items-center justify-center transition-transform duration-200 group-hover:scale-105 ${
+                                active
+                                  ? 'ring-2 ring-[#f2a33a] ring-offset-1 ring-offset-[#0b0e13]'
+                                  : 'border border-white/25'
+                              }`}
                               style={{
-                                background: `linear-gradient(135deg, ${f.primaryColor} 0%, ${f.coreColor} 100%)`,
+                                background: `conic-gradient(from 135deg, ${f.primaryColor}, ${f.chassisColor}, ${f.ringColor}, ${f.coreColor}, ${f.primaryColor})`,
+                                boxShadow:
+                                  'inset 0 1px 2px rgba(255,255,255,0.35), inset 0 -2px 4px rgba(0,0,0,0.65)',
                               }}
-                            />
+                            >
+                              <span
+                                className="w-2 h-2 rounded-full opacity-80"
+                                style={{ backgroundColor: f.primaryColor }}
+                              />
+                            </span>
                             <div className="min-w-0">
-                              <div className="text-xs font-semibold truncate">
+                              <div className="text-[11px] sm:text-xs font-semibold truncate">
                                 {f.name}
                               </div>
                               <div className="hidden sm:block text-[10px] text-[#f1ece2]/50 truncate">

@@ -36,9 +36,17 @@
     --font-serif: 'Instrument Serif', Georgia, serif;
     --font-mono: 'IBM Plex Mono', monospace;
 
-    /* Unified Studio Motion Curves */
+    /* Unified Studio Motion Curves (Emil Kowalski design-eng precision) */
     --ease-studio: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-precision: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  }
+
+  /* Tactile press feedback on all interactive buttons without affecting layout */
+  button:not(:disabled):active {
+    transform: scale(0.97);
+    transition: transform 140ms var(--ease-out);
   }
 
   html {
@@ -93,6 +101,46 @@
   font-weight: 400;
   text-transform: none;
   letter-spacing: -0.01em;
+}
+
+/* 3D Kinetic Word Perspective & Anodized Champagne Light-Sweep Sheen */
+.kinetic-perspective {
+  perspective: 720px;
+}
+
+.kinetic-word-sheen {
+  background-image: linear-gradient(
+    112deg,
+    #f1ece2 0%,
+    #f1ece2 38%,
+    #ffd79a 50%,
+    #ffffff 54%,
+    #f1ece2 66%,
+    #f1ece2 100%
+  );
+  background-size: 240% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: alphaWordSheen 7.5s var(--ease-studio) infinite;
+  transition: transform 0.32s var(--ease-studio), filter 0.32s var(--ease-studio);
+}
+
+.kinetic-word-sheen:hover {
+  transform: translateY(-1.5px);
+  filter: drop-shadow(0 0 14px rgba(242, 163, 58, 0.32));
+}
+
+@keyframes alphaWordSheen {
+  0%,
+  18% {
+    background-position: 100% 0;
+  }
+  52%,
+  100% {
+    background-position: -40% 0;
+  }
 }
 
 .mono-label {

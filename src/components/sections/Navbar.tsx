@@ -42,40 +42,60 @@ export const Navbar: React.FC<NavbarProps> = ({
   onNavigateStation,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [navExpanded, setNavExpanded] = useState(false);
+  const isExploring = station !== 'silence';
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-40 px-4 sm:px-6 lg:px-10 py-3.5 pointer-events-none bg-gradient-to-b from-[#0b0e13]/92 via-[#0b0e13]/62 to-transparent">
+      <header
+        onMouseEnter={() => setNavExpanded(true)}
+        onMouseLeave={() => setNavExpanded(false)}
+        className={`fixed top-0 left-0 right-0 z-40 px-4 sm:px-6 lg:px-10 transition-all duration-500 pointer-events-none ${
+          isExploring ? 'py-2.5' : 'py-4'
+        }`}
+      >
         <div className="max-w-[1600px] mx-auto flex items-center justify-between gap-3">
-          {/* Brand Mark */}
+          {/* Minimal Floating Brand Mark */}
           <button
             type="button"
             onClick={() => onNavigateStation('silence')}
-            className="pointer-events-auto flex items-center gap-2.5 group cursor-pointer"
+            className={`pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+              isExploring
+                ? 'bg-[#0b0e13]/45 backdrop-blur-md border border-[#f1ece2]/8 opacity-65 hover:opacity-100'
+                : 'bg-transparent opacity-100'
+            }`}
           >
-            <span className="w-2.5 h-2.5 rounded-full bg-[#f2a33a] shadow-[0_0_12px_rgba(242,163,58,0.85)]" />
-            <span className="font-display font-bold tracking-[-0.03em] text-base sm:text-lg text-[#f1ece2]">
+            <span className="w-2 h-2 rounded-full bg-[#f2a33a]" />
+            <span className="font-display font-bold tracking-[-0.03em] text-sm sm:text-base text-[#f1ece2]">
               ALPHA
             </span>
           </button>
 
-          {/* Center 5-Act Station Rail (Desktop) */}
+          {/* On-Demand Translucent Station Capsule (Compacts to active chapter while exploring 3D scenes; expands on hover/focus) */}
           <nav
             aria-label="World Stations"
-            className="pointer-events-auto hidden lg:flex items-center gap-0.5 px-2 py-1.5 rounded-full glass-panel relative isolate shrink-0"
+            onFocus={() => setNavExpanded(true)}
+            className={`pointer-events-auto hidden lg:flex items-center gap-0.5 px-1.5 py-1 rounded-full transition-all duration-300 relative isolate shrink-0 ${
+              isExploring && !navExpanded
+                ? 'bg-[#0b0e13]/42 backdrop-blur-md border border-[#f1ece2]/10 opacity-55 hover:opacity-100'
+                : 'glass-panel opacity-100'
+            }`}
           >
             {STATIONS.map((st) => {
               const active = station === st.id;
+              const collapsed = isExploring && !navExpanded && !active;
               return (
                 <button
                   key={st.id}
                   type="button"
                   data-testid={`nav-station-${st.id}`}
                   onClick={() => onNavigateStation(st.id)}
-                  className={`relative px-3 py-1.5 rounded-full mono-label text-[10px] whitespace-nowrap transition-colors duration-150 cursor-pointer ${
-                    active
-                      ? 'bg-[#f1ece2] text-[#0b0e13] font-semibold shadow-sm'
-                      : 'bg-transparent text-[#f1ece2]/75 hover:text-[#f1ece2]'
+                  className={`relative rounded-full mono-label text-[10px] whitespace-nowrap transition-all duration-300 cursor-pointer overflow-hidden ${
+                    collapsed
+                      ? 'max-w-0 opacity-0 px-0 py-1 pointer-events-none'
+                      : active
+                      ? 'max-w-[120px] opacity-100 px-3 py-1 bg-[#f1ece2]/14 text-[#f1ece2] font-medium'
+                      : 'max-w-[120px] opacity-100 px-2.5 py-1 bg-transparent text-[#f1ece2]/65 hover:text-[#f1ece2]'
                   }`}
                 >
                   <span>{st.label}</span>
@@ -84,8 +104,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             })}
           </nav>
 
-          {/* Right Controls (No Shopping Bag UI) */}
-          <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+          {/* Unobtrusive Translucent Right Utility Cluster */}
+          <div
+            className={`pointer-events-auto flex items-center gap-1.5 px-1.5 py-1 rounded-full transition-all duration-300 ${
+              isExploring
+                ? 'bg-[#0b0e13]/42 backdrop-blur-md border border-[#f1ece2]/10 opacity-65 hover:opacity-100 focus-within:opacity-100'
+                : ''
+            }`}
+          >
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -97,16 +123,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                     : 'Enable Acoustic Engine'
                 }
                 data-testid="nav-sound-btn"
-                className={`p-2 rounded-full border transition-colors cursor-pointer ${
+                className={`p-1.5 rounded-full transition-colors cursor-pointer ${
                   soundEnabled
-                    ? 'bg-[#f2a33a]/20 border-[#f2a33a] text-[#f2a33a]'
-                    : 'glass-panel text-[#f1ece2]/75 hover:text-[#f1ece2]'
+                    ? 'bg-[#f2a33a]/20 text-[#f2a33a]'
+                    : 'text-[#f1ece2]/70 hover:text-[#f1ece2]'
                 }`}
               >
                 {soundEnabled ? (
-                  <Volume2 className="w-4 h-4" />
+                  <Volume2 className="w-3.5 h-3.5" />
                 ) : (
-                  <VolumeX className="w-4 h-4" />
+                  <VolumeX className="w-3.5 h-3.5" />
                 )}
               </button>
 
@@ -120,7 +146,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onChange={(e) => onChangeVolume(parseFloat(e.target.value))}
                   aria-label="Soundtrack Volume"
                   data-testid="nav-volume-slider"
-                  className="hidden sm:block w-14 studio-slider accent-[#f2a33a]"
+                  className="hidden sm:block w-12 studio-slider accent-[#f2a33a]"
                 />
               )}
             </div>
@@ -129,16 +155,16 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="button"
               onClick={onToggleFallback}
               aria-label="Toggle 2D Schematic View"
-              className={`p-2 rounded-full border transition-colors cursor-pointer ${
+              className={`p-1.5 rounded-full transition-colors cursor-pointer ${
                 isFallback2D
-                  ? 'bg-[#4a7cf0]/25 border-[#4a7cf0] text-[#4a7cf0]'
-                  : 'glass-panel text-[#f1ece2]/75 hover:text-[#f1ece2]'
+                  ? 'bg-[#4a7cf0]/25 text-[#4a7cf0]'
+                  : 'text-[#f1ece2]/70 hover:text-[#f1ece2]'
               }`}
             >
               {isFallback2D ? (
-                <Box className="w-4 h-4" />
+                <Box className="w-3.5 h-3.5" />
               ) : (
-                <Layers className="w-4 h-4" />
+                <Layers className="w-3.5 h-3.5" />
               )}
             </button>
 
@@ -148,9 +174,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 data-testid="nav-compare-btn"
                 onClick={onOpenCompare}
                 aria-label="Open Product Comparison"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full glass-panel mono-label text-[10px] text-[#f2a33a] border-[#f2a33a]/40 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-full mono-label text-[10px] text-[#f2a33a] cursor-pointer"
               >
-                <Scale className="w-3.5 h-3.5" />
+                <Scale className="w-3 h-3" />
                 <span>{compareCount}</span>
               </button>
             )}
@@ -160,9 +186,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               data-testid="nav-wishlist-btn"
               onClick={onOpenWishlist}
               aria-label="Open Saved Systems"
-              className="relative inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full glass-panel text-[#f1ece2]/80 hover:text-[#f1ece2] cursor-pointer"
+              className="relative inline-flex items-center gap-1 px-2 py-1 rounded-full text-[#f1ece2]/75 hover:text-[#f1ece2] cursor-pointer"
             >
-              <Heart className="w-3.5 h-3.5" />
+              <Heart className="w-3 h-3" />
               <span
                 data-testid="wishlist-count"
                 className="mono-label text-[10px]"
@@ -176,19 +202,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               data-testid="nav-menu-btn"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open Station Menu"
-              className="lg:hidden p-2 rounded-full glass-panel text-[#f1ece2] cursor-pointer"
+              className="lg:hidden p-1.5 rounded-full text-[#f1ece2]/80 hover:text-[#f1ece2] cursor-pointer"
             >
-              <Menu className="w-4 h-4" />
+              <Menu className="w-3.5 h-3.5" />
             </button>
           </div>
-        </div>
-
-        {/* Journey Progress Line */}
-        <div className="max-w-[1600px] mx-auto mt-2.5 h-[1px] bg-[#f1ece2]/10 overflow-hidden">
-          <div
-            className="h-full w-full origin-left bg-gradient-to-r from-[#f2a33a] to-[#4a7cf0]"
-            style={{ transform: 'scaleX(var(--journey, 0))' }}
-          />
         </div>
       </header>
 
