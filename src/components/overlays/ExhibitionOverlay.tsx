@@ -296,10 +296,8 @@ export const ExhibitionOverlay: React.FC<ExhibitionOverlayProps> = ({
           >
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2 text-[11px] text-[#f1ece2]/50 font-sans tracking-wide">
-                <span>
-                  {`${String(currentExhibit + 1).padStart(2, '0')} / ${String(
-                    ALPHA_PRODUCTS.length
-                  ).padStart(2, '0')} · ${product.categoryLabel}`}
+                <span className="uppercase tracking-[0.14em] text-[10px]">
+                  {product.categoryLabel}
                 </span>
                 <span className="font-display text-base sm:text-lg font-semibold text-[#f1ece2]">
                   ${product.price}
