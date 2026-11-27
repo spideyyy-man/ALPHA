@@ -22,8 +22,13 @@ export const world = {
     inspectedId: null as string | null,
     blend: 0,
   },
+  exhibition: {
+    activeCoord: 0,
+    hoveredIdx: -1,
+  },
   studio: {
     view: 'hero' as StudioViewPreset,
+    finishRingColor: '#f2a33a',
   },
   audio: {
     enabled: false,

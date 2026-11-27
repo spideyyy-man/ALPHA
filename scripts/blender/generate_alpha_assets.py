@@ -129,6 +129,26 @@ def add_lathe_profile(name, profile_rz, segments=48, location=(0, 0, 0), rotatio
     return obj
 
 
+def cut_cylinder_pocket(targets, radius, depth, location, rotation=(math.pi / 2, 0, 0), vertices=48):
+    """Cuts a genuine recessed cylindrical acoustic driver pocket into solid chassis/baffle meshes."""
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=vertices,
+        radius=radius,
+        depth=depth,
+        location=location,
+        rotation=rotation,
+    )
+    cutter = bpy.context.active_object
+    cutter.name = "_driver_pocket_cutter"
+    for target in targets:
+        bpy.context.view_layer.objects.active = target
+        mod = target.modifiers.new(name="DriverPocket", type='BOOLEAN')
+        mod.operation = 'DIFFERENCE'
+        mod.object = cutter
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+    bpy.data.objects.remove(cutter, do_unlink=True)
+
+
 def export_glb(filename):
     path = os.path.join(OUT_DIR, filename)
     for obj in bpy.context.scene.objects:
@@ -156,51 +176,61 @@ def export_glb(filename):
 # ==============================================================================
 def build_monolith_01():
     clear_scene()
-    m_chassis = make_pbr_mat("alpha_chassis", (0.09, 0.10, 0.12), metallic=0.88, roughness=0.28, clearcoat=0.15)
-    m_baffle = make_pbr_mat("alpha_baffle", (0.055, 0.06, 0.072), metallic=0.72, roughness=0.38)
-    m_brass = make_pbr_mat("alpha_brass", (0.82, 0.66, 0.36), metallic=0.94, roughness=0.22)
-    m_surround = make_pbr_mat("alpha_surround", (0.03, 0.032, 0.036), metallic=0.05, roughness=0.76)
-    m_cone = make_pbr_mat("alpha_cone", (0.12, 0.13, 0.155), metallic=0.38, roughness=0.42)
-    m_copper = make_pbr_mat("alpha_copper", (0.76, 0.48, 0.24), metallic=0.95, roughness=0.18)
+    m_chassis = make_pbr_mat("alpha_chassis", (0.10, 0.11, 0.132), metallic=0.88, roughness=0.26, clearcoat=0.16)
+    m_baffle = make_pbr_mat("alpha_baffle", (0.048, 0.052, 0.064), metallic=0.70, roughness=0.36)
+    m_brass = make_pbr_mat("alpha_brass", (0.86, 0.69, 0.38), metallic=0.95, roughness=0.20)
+    m_surround = make_pbr_mat("alpha_surround", (0.028, 0.030, 0.035), metallic=0.06, roughness=0.68)
+    m_cone = make_pbr_mat("alpha_cone", (0.17, 0.185, 0.215), metallic=0.46, roughness=0.35)
+    m_copper = make_pbr_mat("alpha_copper", (0.86, 0.52, 0.26), metallic=0.96, roughness=0.16)
     m_led = make_pbr_mat("alpha_led", (0.85, 0.92, 1.0), metallic=0.0, roughness=0.2, emission=(0.72, 0.86, 1.0), emission_strength=1.4)
 
     # Note: In Blender Z is up, -Y is front (+Z in glTF after export).
-    # Main CNC billet body (1.62 W x 0.92 D x 2.18 H)
-    add_beveled_box("chassis_body", (1.62, 0.90, 2.18), location=(0, 0, 1.14), bevel_width=0.11, segments=5, mat=m_chassis)
+    # Main CNC billet body (1.62 W x 0.90 D x 2.18 H) + front acoustic baffle slab
+    chassis = add_beveled_box("chassis_body", (1.62, 0.90, 2.18), location=(0, 0, 1.14), bevel_width=0.11, segments=5, mat=m_chassis)
+    baffle = add_beveled_box("front_baffle", (1.42, 0.08, 1.98), location=(0, -0.425, 1.14), bevel_width=0.025, segments=3, mat=m_baffle)
 
-    # Recessed front acoustic baffle slab (sits flush behind tweeter/woofer pockets so cones & domes pop cleanly)
-    add_beveled_box("front_baffle", (1.42, 0.08, 1.98), location=(0, -0.415, 1.14), bevel_width=0.025, segments=3, mat=m_baffle)
+    # Cut recessed cylindrical pockets into chassis & baffle so cones, domes, and phase plugs are 100% unoccluded
+    cut_cylinder_pocket([chassis, baffle], radius=0.33, depth=0.34, location=(0, -0.44, 1.67), vertices=56)
+    cut_cylinder_pocket([chassis, baffle], radius=0.495, depth=0.38, location=(0, -0.44, 0.81), vertices=64)
+
+    # Sealed dark inner driver baskets at rear of pockets
+    add_cylinder("tweeter_basket_back", 0.332, 0.02, vertices=48, location=(0, -0.30, 1.67), rotation=(math.pi / 2, 0, 0), mat=m_baffle)
+    add_cylinder("woofer_basket_back", 0.498, 0.02, vertices=56, location=(0, -0.28, 0.81), rotation=(math.pi / 2, 0, 0), mat=m_baffle)
 
     # Precision chamfered outer brass perimeter inlay frame
-    add_beveled_box("chassis_trim_top", (1.50, 0.02, 0.018), location=(0, -0.462, 2.12), bevel_width=0.004, segments=2, mat=m_brass)
-    add_beveled_box("chassis_trim_bot", (1.50, 0.02, 0.018), location=(0, -0.462, 0.16), bevel_width=0.004, segments=2, mat=m_brass)
+    add_beveled_box("chassis_trim_top", (1.48, 0.022, 0.018), location=(0, -0.468, 2.13), bevel_width=0.004, segments=2, mat=m_brass)
+    add_beveled_box("chassis_trim_bot", (1.48, 0.022, 0.018), location=(0, -0.468, 0.14), bevel_width=0.004, segments=2, mat=m_brass)
 
-    # Upper Tweeter Waveguide Horn (revolved profile, facing -Y)
-    horn_prof = [(0.34, 0.0), (0.31, -0.02), (0.24, -0.065), (0.15, -0.11), (0.09, -0.125)]
-    add_lathe_profile("tweeter_waveguide", horn_prof, segments=56, location=(0, -0.472, 1.62), rotation=(math.pi / 2, 0, 0), mat=m_chassis)
-    add_lathe_profile("tweeter_trim", [(0.345, 0.006), (0.328, 0.006), (0.328, -0.008), (0.345, -0.008)], segments=56, location=(0, -0.475, 1.62), rotation=(math.pi / 2, 0, 0), mat=m_brass)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=0.095, location=(0, -0.37, 1.62))
+    # Upper Tweeter Waveguide Horn (revolved concave acoustic lens facing -Y, copper dome inside open throat)
+    horn_prof = [(0.332, 0.012), (0.31, 0.0), (0.23, -0.055), (0.145, -0.105), (0.095, -0.125)]
+    add_lathe_profile("tweeter_waveguide", horn_prof, segments=56, location=(0, -0.468, 1.67), rotation=(math.pi / 2, 0, 0), mat=m_cone)
+    add_lathe_profile("tweeter_trim", [(0.348, 0.012), (0.326, 0.012), (0.326, -0.008), (0.348, -0.008)], segments=56, location=(0, -0.472, 1.67), rotation=(math.pi / 2, 0, 0), mat=m_brass)
+    add_lathe_profile("tweeter_inner_ring", [(0.118, 0.004), (0.102, 0.004), (0.102, -0.004), (0.118, -0.004)], segments=44, location=(0, -0.362, 1.67), rotation=(math.pi / 2, 0, 0), mat=m_brass)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=0.102, location=(0, -0.368, 1.67))
     dome = bpy.context.active_object
     dome.name = "tweeter_dome"
-    dome.scale = (1.0, 0.65, 1.0)
+    dome.scale = (1.0, 0.78, 1.0)
     bpy.ops.object.transform_apply(scale=True)
     set_smooth(dome)
     dome.data.materials.append(m_copper)
 
     # Subtle micro-LED status slit
-    add_beveled_box("status_slit", (0.52, 0.012, 0.014), location=(0, -0.476, 1.24), bevel_width=0.003, segments=2, mat=m_led)
+    add_beveled_box("status_slit", (0.54, 0.014, 0.015), location=(0, -0.474, 1.335), bevel_width=0.003, segments=2, mat=m_led)
 
-    # Lower 7-inch Woofer (recessed surround + curved parabolic cone + phase plug + brass chamfer ring)
-    surr_prof = [(0.52, 0.0), (0.50, 0.032), (0.46, 0.042), (0.42, 0.024), (0.40, -0.01)]
-    add_lathe_profile("woofer_surround", surr_prof, segments=64, location=(0, -0.472, 0.78), rotation=(math.pi / 2, 0, 0), mat=m_surround)
-    cone_prof = [(0.41, -0.005), (0.32, -0.065), (0.21, -0.12), (0.12, -0.145)]
-    add_lathe_profile("woofer_cone", cone_prof, segments=64, location=(0, -0.472, 0.78), rotation=(math.pi / 2, 0, 0), mat=m_cone)
-    add_lathe_profile("woofer_trim", [(0.545, 0.008), (0.515, 0.008), (0.515, -0.01), (0.545, -0.01)], segments=64, location=(0, -0.476, 0.78), rotation=(math.pi / 2, 0, 0), mat=m_brass)
-    add_cylinder("woofer_phase_plug", 0.085, 0.14, vertices=32, location=(0, -0.38, 0.78), rotation=(math.pi / 2, 0, 0), bevel=0.02, mat=m_brass)
+    # Lower 7-inch High-Excursion Woofer (half-roll surround + ribbed parabolic cone + machined brass phase plug)
+    surr_prof = [(0.495, 0.0), (0.472, 0.036), (0.435, 0.044), (0.398, 0.024), (0.378, -0.006)]
+    add_lathe_profile("woofer_surround", surr_prof, segments=64, location=(0, -0.468, 0.81), rotation=(math.pi / 2, 0, 0), mat=m_surround)
+    cone_prof = [(0.384, -0.004), (0.32, -0.048), (0.245, -0.095), (0.17, -0.132), (0.102, -0.155)]
+    add_lathe_profile("woofer_cone", cone_prof, segments=64, location=(0, -0.468, 0.81), rotation=(math.pi / 2, 0, 0), mat=m_cone)
+    # Concentric machined tension ribs on cone for crisp specular modeling
+    for r_rib, y_rib in [(0.31, -0.425), (0.225, -0.382)]:
+        add_lathe_profile(f"woofer_rib_{r_rib}", [(r_rib + 0.009, 0.005), (r_rib, 0.005), (r_rib, -0.003)], segments=56, location=(0, y_rib, 0.81), rotation=(math.pi / 2, 0, 0), mat=m_brass)
+    add_lathe_profile("woofer_trim", [(0.520, 0.012), (0.490, 0.012), (0.490, -0.01), (0.520, -0.01)], segments=64, location=(0, -0.472, 0.81), rotation=(math.pi / 2, 0, 0), mat=m_brass)
+    add_cylinder("woofer_phase_plug", 0.088, 0.16, vertices=36, location=(0, -0.385, 0.81), rotation=(math.pi / 2, 0, 0), bevel=0.028, mat=m_copper)
 
-    # Lower Machined Knurled Rotary Volume Dial
-    add_cylinder("volume_dial", 0.095, 0.065, vertices=40, location=(0, -0.488, 0.24), rotation=(math.pi / 2, 0, 0), bevel=0.012, mat=m_chassis)
-    add_lathe_profile("volume_dial_ring", [(0.102, 0.01), (0.092, 0.01), (0.092, -0.01), (0.102, -0.01)], segments=40, location=(0, -0.475, 0.24), rotation=(math.pi / 2, 0, 0), mat=m_brass)
+    # Lower Machined Knurled Rotary Volume Dial (cleanly spaced below woofer ring & above bottom trim)
+    add_cylinder("volume_dial", 0.068, 0.055, vertices=40, location=(0, -0.484, 0.225), rotation=(math.pi / 2, 0, 0), bevel=0.012, mat=m_chassis)
+    add_lathe_profile("volume_dial_ring", [(0.076, 0.01), (0.066, 0.01), (0.066, -0.01), (0.076, -0.01)], segments=40, location=(0, -0.472, 0.225), rotation=(math.pi / 2, 0, 0), mat=m_brass)
 
     # Side Opposing Force-Cancelling Passive Radiators
     for sx, side_name in [(-0.815, "left"), (0.815, "right")]:
@@ -227,31 +257,37 @@ def build_monolith_01():
 # ==============================================================================
 def build_reference_duo():
     clear_scene()
-    m_chassis = make_pbr_mat("duo_chassis", (0.085, 0.095, 0.115), metallic=0.86, roughness=0.30, clearcoat=0.12)
-    m_walnut = make_pbr_mat("duo_walnut", (0.14, 0.085, 0.052), metallic=0.0, roughness=0.46, clearcoat=0.08)
-    m_brass = make_pbr_mat("duo_brass", (0.82, 0.66, 0.36), metallic=0.94, roughness=0.22)
-    m_surround = make_pbr_mat("duo_surround", (0.03, 0.032, 0.036), metallic=0.05, roughness=0.78)
-    m_cone = make_pbr_mat("duo_cone", (0.13, 0.14, 0.16), metallic=0.35, roughness=0.44)
+    m_chassis = make_pbr_mat("duo_chassis", (0.095, 0.105, 0.128), metallic=0.86, roughness=0.28, clearcoat=0.14)
+    m_walnut = make_pbr_mat("duo_walnut", (0.16, 0.095, 0.058), metallic=0.0, roughness=0.44, clearcoat=0.10)
+    m_brass = make_pbr_mat("duo_brass", (0.86, 0.69, 0.38), metallic=0.95, roughness=0.20)
+    m_surround = make_pbr_mat("duo_surround", (0.028, 0.030, 0.035), metallic=0.06, roughness=0.70)
+    m_cone = make_pbr_mat("duo_cone", (0.17, 0.185, 0.215), metallic=0.44, roughness=0.36)
+    m_copper = make_pbr_mat("duo_copper", (0.86, 0.52, 0.26), metallic=0.96, roughness=0.16)
 
     # Core cabinet + Architectural walnut side cheeks
-    add_beveled_box("duo_body", (0.96, 0.72, 1.38), location=(0, 0, 0.76), bevel_width=0.06, segments=4, mat=m_chassis)
+    duo_body = add_beveled_box("duo_body", (0.96, 0.72, 1.38), location=(0, 0, 0.76), bevel_width=0.06, segments=4, mat=m_chassis)
+    cut_cylinder_pocket([duo_body], radius=0.222, depth=0.26, location=(0, -0.34, 1.10), vertices=48)
+    cut_cylinder_pocket([duo_body], radius=0.342, depth=0.28, location=(0, -0.34, 0.52), vertices=56)
+    add_cylinder("duo_tw_back", 0.224, 0.02, vertices=40, location=(0, -0.23, 1.10), rotation=(math.pi / 2, 0, 0), mat=m_surround)
+    add_cylinder("duo_wf_back", 0.344, 0.02, vertices=48, location=(0, -0.22, 0.52), rotation=(math.pi / 2, 0, 0), mat=m_surround)
+
     for sx in [-0.495, 0.495]:
         add_beveled_box(f"duo_cheek_{sx}", (0.045, 0.68, 1.32), location=(sx, 0, 0.76), bevel_width=0.015, segments=3, mat=m_walnut)
 
-    # Tweeter horn + dome
-    add_lathe_profile("duo_horn", [(0.22, 0.0), (0.16, -0.055), (0.08, -0.09)], segments=48, location=(0, -0.362, 1.10), rotation=(math.pi / 2, 0, 0), mat=m_chassis)
-    add_lathe_profile("duo_horn_trim", [(0.23, 0.005), (0.215, 0.005), (0.215, -0.006), (0.23, -0.006)], segments=48, location=(0, -0.365, 1.10), rotation=(math.pi / 2, 0, 0), mat=m_brass)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=28, ring_count=14, radius=0.065, location=(0, -0.295, 1.10))
+    # Tweeter horn + copper dome
+    add_lathe_profile("duo_horn", [(0.222, 0.008), (0.16, -0.052), (0.082, -0.088)], segments=48, location=(0, -0.362, 1.10), rotation=(math.pi / 2, 0, 0), mat=m_cone)
+    add_lathe_profile("duo_horn_trim", [(0.236, 0.008), (0.218, 0.008), (0.218, -0.006), (0.236, -0.006)], segments=48, location=(0, -0.365, 1.10), rotation=(math.pi / 2, 0, 0), mat=m_brass)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=28, ring_count=14, radius=0.072, location=(0, -0.292, 1.10))
     d = bpy.context.active_object
     d.name = "duo_tweeter_dome"
     set_smooth(d)
-    d.data.materials.append(m_brass)
+    d.data.materials.append(m_copper)
 
     # 6-inch Mid-Woofer
-    add_lathe_profile("duo_surround", [(0.34, 0.0), (0.32, 0.025), (0.28, 0.028), (0.26, -0.005)], segments=56, location=(0, -0.362, 0.52), rotation=(math.pi / 2, 0, 0), mat=m_surround)
-    add_lathe_profile("duo_cone", [(0.27, -0.004), (0.18, -0.065), (0.09, -0.095)], segments=56, location=(0, -0.362, 0.52), rotation=(math.pi / 2, 0, 0), mat=m_cone)
-    add_lathe_profile("duo_woofer_trim", [(0.355, 0.006), (0.335, 0.006), (0.335, -0.008), (0.355, -0.008)], segments=56, location=(0, -0.365, 0.52), rotation=(math.pi / 2, 0, 0), mat=m_brass)
-    add_cylinder("duo_phase_plug", 0.055, 0.09, vertices=28, location=(0, -0.30, 0.52), rotation=(math.pi / 2, 0, 0), bevel=0.012, mat=m_brass)
+    add_lathe_profile("duo_surround", [(0.342, 0.0), (0.32, 0.028), (0.28, 0.030), (0.26, -0.005)], segments=56, location=(0, -0.362, 0.52), rotation=(math.pi / 2, 0, 0), mat=m_surround)
+    add_lathe_profile("duo_cone", [(0.268, -0.004), (0.18, -0.062), (0.085, -0.095)], segments=56, location=(0, -0.362, 0.52), rotation=(math.pi / 2, 0, 0), mat=m_cone)
+    add_lathe_profile("duo_woofer_trim", [(0.360, 0.008), (0.336, 0.008), (0.336, -0.008), (0.360, -0.008)], segments=56, location=(0, -0.365, 0.52), rotation=(math.pi / 2, 0, 0), mat=m_brass)
+    add_cylinder("duo_phase_plug", 0.062, 0.11, vertices=28, location=(0, -0.305, 0.52), rotation=(math.pi / 2, 0, 0), bevel=0.016, mat=m_brass)
 
     # Damped aluminum isolation base
     add_beveled_box("duo_base", (0.90, 0.66, 0.065), location=(0, 0, 0.035), bevel_width=0.015, segments=3, mat=m_chassis)
@@ -264,28 +300,33 @@ def build_reference_duo():
 # ==============================================================================
 def build_arc_cinema_bar():
     clear_scene()
-    m_chassis = make_pbr_mat("arc_chassis", (0.085, 0.095, 0.112), metallic=0.88, roughness=0.26, clearcoat=0.16)
-    m_fabric = make_pbr_mat("arc_fabric", (0.045, 0.048, 0.055), metallic=0.08, roughness=0.82)
-    m_brass = make_pbr_mat("arc_brass", (0.82, 0.66, 0.36), metallic=0.94, roughness=0.22)
-    m_cone = make_pbr_mat("arc_cone", (0.12, 0.13, 0.15), metallic=0.35, roughness=0.42)
+    m_chassis = make_pbr_mat("arc_chassis", (0.095, 0.105, 0.125), metallic=0.88, roughness=0.25, clearcoat=0.16)
+    m_fabric = make_pbr_mat("arc_fabric", (0.045, 0.048, 0.058), metallic=0.12, roughness=0.76)
+    m_brass = make_pbr_mat("arc_brass", (0.86, 0.69, 0.38), metallic=0.95, roughness=0.20)
+    m_cone = make_pbr_mat("arc_cone", (0.17, 0.185, 0.215), metallic=0.45, roughness=0.35)
 
-    # Sculpted low-profile bar chassis (3.25 W x 0.62 D x 0.46 H)
-    add_beveled_box("arc_body", (3.25, 0.62, 0.44), location=(0, 0, 0.24), bevel_width=0.11, segments=5, mat=m_chassis)
-    # Recessed acoustic woven fascia
-    add_beveled_box("arc_fascia", (2.82, 0.06, 0.32), location=(0, -0.295, 0.24), bevel_width=0.025, segments=3, mat=m_fabric)
+    # Sculpted low-profile bar chassis (3.25 W x 0.62 D x 0.44 H) + Recessed acoustic woven fascia
+    arc_body = add_beveled_box("arc_body", (3.25, 0.62, 0.44), location=(0, 0, 0.24), bevel_width=0.11, segments=5, mat=m_chassis)
+    arc_fascia = add_beveled_box("arc_fascia", (2.82, 0.06, 0.32), location=(0, -0.295, 0.24), bevel_width=0.025, segments=3, mat=m_fabric)
+
+    # Cut 3 front driver pockets so cones & brass phase plugs pop cleanly
+    for dx, r_out in [(-0.98, 0.145), (0.0, 0.122), (0.98, 0.145)]:
+        cut_cylinder_pocket([arc_body, arc_fascia], radius=r_out, depth=0.20, location=(dx, -0.30, 0.24), vertices=44)
+        add_cylinder(f"arc_back_{dx}", r_out + 0.002, 0.015, vertices=36, location=(dx, -0.22, 0.24), rotation=(math.pi / 2, 0, 0), mat=m_fabric)
+
     # Signature top horizontal champagne hairline trim
-    add_beveled_box("arc_brass_rail", (2.90, 0.016, 0.014), location=(0, -0.322, 0.415), bevel_width=0.003, segments=2, mat=m_brass)
+    add_beveled_box("arc_brass_rail", (2.90, 0.018, 0.015), location=(0, -0.325, 0.415), bevel_width=0.003, segments=2, mat=m_brass)
 
     # 3 Precision Front Drivers (L / C / R)
-    for dx, r_out in [(-0.98, 0.145), (0.0, 0.115), (0.98, 0.145)]:
-        add_lathe_profile(f"arc_trim_{dx}", [(r_out + 0.012, 0.006), (r_out, 0.006), (r_out, -0.006), (r_out + 0.012, -0.006)], segments=44, location=(dx, -0.328, 0.24), rotation=(math.pi / 2, 0, 0), mat=m_brass)
-        add_lathe_profile(f"arc_cone_{dx}", [(r_out, 0.0), (r_out * 0.55, -0.045), (r_out * 0.25, -0.06)], segments=44, location=(dx, -0.325, 0.24), rotation=(math.pi / 2, 0, 0), mat=m_cone)
-        add_cylinder(f"arc_plug_{dx}", r_out * 0.22, 0.05, vertices=24, location=(dx, -0.29, 0.24), rotation=(math.pi / 2, 0, 0), bevel=0.008, mat=m_brass)
+    for dx, r_out in [(-0.98, 0.145), (0.0, 0.122), (0.98, 0.145)]:
+        add_lathe_profile(f"arc_trim_{dx}", [(r_out + 0.014, 0.008), (r_out, 0.008), (r_out, -0.006), (r_out + 0.014, -0.006)], segments=44, location=(dx, -0.328, 0.24), rotation=(math.pi / 2, 0, 0), mat=m_brass)
+        add_lathe_profile(f"arc_cone_{dx}", [(r_out, 0.0), (r_out * 0.55, -0.048), (r_out * 0.24, -0.065)], segments=44, location=(dx, -0.325, 0.24), rotation=(math.pi / 2, 0, 0), mat=m_cone)
+        add_cylinder(f"arc_plug_{dx}", r_out * 0.24, 0.065, vertices=24, location=(dx, -0.295, 0.24), rotation=(math.pi / 2, 0, 0), bevel=0.01, mat=m_brass)
 
     # Top-firing Atmos Waveguide Ports
     for ax in [-0.72, 0.72]:
         add_cylinder(f"arc_atmos_{ax}", 0.13, 0.025, vertices=36, location=(ax, 0.0, 0.455), bevel=0.006, mat=m_fabric)
-        add_lathe_profile(f"arc_atmos_ring_{ax}", [(0.142, 0.005), (0.13, 0.005), (0.13, -0.005), (0.142, -0.005)], segments=36, location=(ax, 0.0, 0.462), mat=m_brass)
+        add_lathe_profile(f"arc_atmos_ring_{ax}", [(0.145, 0.006), (0.13, 0.006), (0.13, -0.005), (0.145, -0.005)], segments=36, location=(ax, 0.0, 0.462), mat=m_brass)
 
     # Low-profile isolation feet
     for fx in [-1.15, 1.15]:
@@ -415,11 +456,14 @@ def build_nomad_pro():
     clear_scene()
     m_chassis = make_pbr_mat("nomad_chassis", (0.14, 0.19, 0.14), metallic=0.78, roughness=0.34, clearcoat=0.10)
     m_rubber = make_pbr_mat("nomad_rubber", (0.04, 0.045, 0.05), metallic=0.04, roughness=0.86)
-    m_brass = make_pbr_mat("nomad_brass", (0.82, 0.66, 0.36), metallic=0.94, roughness=0.22)
-    m_cone = make_pbr_mat("nomad_cone", (0.11, 0.12, 0.14), metallic=0.35, roughness=0.44)
+    m_brass = make_pbr_mat("nomad_brass", (0.86, 0.69, 0.38), metallic=0.95, roughness=0.20)
+    m_cone = make_pbr_mat("nomad_cone", (0.16, 0.175, 0.20), metallic=0.42, roughness=0.36)
 
     # Main horizontal cylindrical billet shell (1.68 W x 0.76 D)
-    add_cylinder("nomad_body", 0.37, 1.54, vertices=48, location=(0, 0, 0.40), rotation=(0, math.pi / 2, 0), bevel=0.04, mat=m_chassis)
+    nomad_body = add_cylinder("nomad_body", 0.37, 1.54, vertices=48, location=(0, 0, 0.40), rotation=(0, math.pi / 2, 0), bevel=0.04, mat=m_chassis)
+    for dx in [-0.36, 0.36]:
+        cut_cylinder_pocket([nomad_body], radius=0.212, depth=0.22, location=(dx, -0.34, 0.40), vertices=44)
+        add_cylinder(f"nomad_back_{dx}", 0.214, 0.015, vertices=36, location=(dx, -0.26, 0.40), rotation=(math.pi / 2, 0, 0), mat=m_rubber)
 
     # Tactical rubberized shock bumpers & brass end passive radiators
     for sx in [-0.79, 0.79]:
@@ -428,9 +472,9 @@ def build_nomad_pro():
 
     # Dual front drivers with machined brass trim rings
     for dx in [-0.36, 0.36]:
-        add_lathe_profile(f"nomad_trim_{dx}", [(0.23, 0.006), (0.21, 0.006), (0.21, -0.008), (0.23, -0.008)], segments=44, location=(dx, -0.375, 0.40), rotation=(math.pi / 2, 0, 0), mat=m_brass)
-        add_lathe_profile(f"nomad_cone_{dx}", [(0.21, 0.0), (0.12, -0.055), (0.055, -0.07)], segments=44, location=(dx, -0.372, 0.40), rotation=(math.pi / 2, 0, 0), mat=m_cone)
-        add_cylinder(f"nomad_plug_{dx}", 0.048, 0.05, vertices=24, location=(dx, -0.335, 0.40), rotation=(math.pi / 2, 0, 0), bevel=0.008, mat=m_brass)
+        add_lathe_profile(f"nomad_trim_{dx}", [(0.232, 0.008), (0.21, 0.008), (0.21, -0.008), (0.232, -0.008)], segments=44, location=(dx, -0.375, 0.40), rotation=(math.pi / 2, 0, 0), mat=m_brass)
+        add_lathe_profile(f"nomad_cone_{dx}", [(0.21, 0.0), (0.12, -0.055), (0.055, -0.075)], segments=44, location=(dx, -0.372, 0.40), rotation=(math.pi / 2, 0, 0), mat=m_cone)
+        add_cylinder(f"nomad_plug_{dx}", 0.052, 0.075, vertices=24, location=(dx, -0.335, 0.40), rotation=(math.pi / 2, 0, 0), bevel=0.01, mat=m_brass)
 
     # Sculpted machined brass carry handle arch (grounded on top lugs)
     for hx in [-0.42, 0.42]:
@@ -452,18 +496,20 @@ def build_pulse_go():
     clear_scene()
     m_chassis = make_pbr_mat("pulse_chassis", (0.58, 0.13, 0.09), metallic=0.72, roughness=0.32, clearcoat=0.14)
     m_fabric = make_pbr_mat("pulse_fabric", (0.045, 0.048, 0.055), metallic=0.06, roughness=0.84)
-    m_brass = make_pbr_mat("pulse_brass", (0.82, 0.66, 0.36), metallic=0.94, roughness=0.22)
-    m_cone = make_pbr_mat("pulse_cone", (0.12, 0.13, 0.15), metallic=0.35, roughness=0.42)
+    m_brass = make_pbr_mat("pulse_brass", (0.86, 0.69, 0.38), metallic=0.95, roughness=0.20)
+    m_cone = make_pbr_mat("pulse_cone", (0.16, 0.175, 0.205), metallic=0.42, roughness=0.36)
     m_rubber = make_pbr_mat("pulse_rubber", (0.04, 0.045, 0.05), metallic=0.04, roughness=0.88)
 
     # Sculpted pocket billet square (1.08 W x 0.52 D x 1.08 H)
-    add_beveled_box("pulse_body", (1.08, 0.52, 1.08), location=(0, 0, 0.56), bevel_width=0.18, segments=5, mat=m_chassis)
-    add_beveled_box("pulse_fascia", (0.86, 0.05, 0.86), location=(0, -0.255, 0.56), bevel_width=0.12, segments=4, mat=m_fabric)
+    pulse_body = add_beveled_box("pulse_body", (1.08, 0.52, 1.08), location=(0, 0, 0.56), bevel_width=0.18, segments=5, mat=m_chassis)
+    pulse_fascia = add_beveled_box("pulse_fascia", (0.86, 0.05, 0.86), location=(0, -0.255, 0.56), bevel_width=0.12, segments=4, mat=m_fabric)
+    cut_cylinder_pocket([pulse_body, pulse_fascia], radius=0.318, depth=0.22, location=(0, -0.25, 0.56), vertices=48)
+    add_cylinder("pulse_back", 0.32, 0.015, vertices=40, location=(0, -0.16, 0.56), rotation=(math.pi / 2, 0, 0), mat=m_rubber)
 
     # Single coaxial driver
-    add_lathe_profile("pulse_trim", [(0.34, 0.006), (0.315, 0.006), (0.315, -0.008), (0.34, -0.008)], segments=48, location=(0, -0.285, 0.56), rotation=(math.pi / 2, 0, 0), mat=m_brass)
-    add_lathe_profile("pulse_cone", [(0.315, 0.0), (0.19, -0.065), (0.08, -0.09)], segments=48, location=(0, -0.282, 0.56), rotation=(math.pi / 2, 0, 0), mat=m_cone)
-    add_cylinder("pulse_plug", 0.072, 0.06, vertices=24, location=(0, -0.23, 0.56), rotation=(math.pi / 2, 0, 0), bevel=0.012, mat=m_brass)
+    add_lathe_profile("pulse_trim", [(0.342, 0.008), (0.315, 0.008), (0.315, -0.008), (0.342, -0.008)], segments=48, location=(0, -0.285, 0.56), rotation=(math.pi / 2, 0, 0), mat=m_brass)
+    add_lathe_profile("pulse_cone", [(0.315, 0.0), (0.19, -0.065), (0.08, -0.092)], segments=48, location=(0, -0.282, 0.56), rotation=(math.pi / 2, 0, 0), mat=m_cone)
+    add_cylinder("pulse_plug", 0.076, 0.085, vertices=28, location=(0, -0.235, 0.56), rotation=(math.pi / 2, 0, 0), bevel=0.014, mat=m_brass)
 
     # Corner machined strap loop
     bpy.ops.mesh.primitive_torus_add(major_radius=0.13, minor_radius=0.024, major_segments=28, minor_segments=12, location=(0.52, 0, 1.04), rotation=(0, math.pi / 4, 0))
@@ -482,25 +528,30 @@ def build_pulse_go():
 # ==============================================================================
 def build_titan_800():
     clear_scene()
-    m_chassis = make_pbr_mat("titan_chassis", (0.07, 0.078, 0.095), metallic=0.86, roughness=0.28, clearcoat=0.14)
-    m_baffle = make_pbr_mat("titan_baffle", (0.042, 0.046, 0.055), metallic=0.65, roughness=0.40)
-    m_brass = make_pbr_mat("titan_brass", (0.82, 0.66, 0.36), metallic=0.94, roughness=0.22)
-    m_surround = make_pbr_mat("titan_surround", (0.03, 0.032, 0.036), metallic=0.05, roughness=0.78)
-    m_cone = make_pbr_mat("titan_cone", (0.12, 0.13, 0.15), metallic=0.38, roughness=0.42)
+    m_chassis = make_pbr_mat("titan_chassis", (0.085, 0.095, 0.115), metallic=0.86, roughness=0.28, clearcoat=0.14)
+    m_baffle = make_pbr_mat("titan_baffle", (0.045, 0.048, 0.058), metallic=0.65, roughness=0.38)
+    m_brass = make_pbr_mat("titan_brass", (0.86, 0.69, 0.38), metallic=0.95, roughness=0.20)
+    m_surround = make_pbr_mat("titan_surround", (0.028, 0.030, 0.035), metallic=0.06, roughness=0.72)
+    m_cone = make_pbr_mat("titan_cone", (0.165, 0.18, 0.21), metallic=0.45, roughness=0.35)
+    m_copper = make_pbr_mat("titan_copper", (0.86, 0.52, 0.26), metallic=0.96, roughness=0.16)
 
     # Tall monolithic tower (1.38 W x 0.98 D x 2.34 H)
-    add_beveled_box("titan_body", (1.38, 0.98, 2.34), location=(0, 0, 1.22), bevel_width=0.12, segments=5, mat=m_chassis)
-    add_beveled_box("titan_baffle", (1.18, 0.06, 2.12), location=(0, -0.475, 1.22), bevel_width=0.03, segments=3, mat=m_baffle)
+    titan_body = add_beveled_box("titan_body", (1.38, 0.98, 2.34), location=(0, 0, 1.22), bevel_width=0.12, segments=5, mat=m_chassis)
+    titan_baffle = add_beveled_box("titan_baffle", (1.18, 0.06, 2.12), location=(0, -0.475, 1.22), bevel_width=0.03, segments=3, mat=m_baffle)
+
+    for wz in [0.72, 1.68]:
+        cut_cylinder_pocket([titan_body, titan_baffle], radius=0.442, depth=0.32, location=(0, -0.48, wz), vertices=56)
+        add_cylinder(f"titan_back_{wz}", 0.445, 0.02, vertices=48, location=(0, -0.35, wz), rotation=(math.pi / 2, 0, 0), mat=m_baffle)
 
     # Dual 8-inch high-excursion woofers
     for wz in [0.72, 1.68]:
-        add_lathe_profile(f"titan_surr_{wz}", [(0.44, 0.0), (0.41, 0.03), (0.37, 0.025), (0.35, -0.005)], segments=56, location=(0, -0.505, wz), rotation=(math.pi / 2, 0, 0), mat=m_surround)
-        add_lathe_profile(f"titan_cone_{wz}", [(0.36, -0.004), (0.24, -0.07), (0.11, -0.115)], segments=56, location=(0, -0.505, wz), rotation=(math.pi / 2, 0, 0), mat=m_cone)
-        add_lathe_profile(f"titan_trim_{wz}", [(0.46, 0.008), (0.435, 0.008), (0.435, -0.01), (0.46, -0.01)], segments=56, location=(0, -0.51, wz), rotation=(math.pi / 2, 0, 0), mat=m_brass)
-        add_cylinder(f"titan_plug_{wz}", 0.08, 0.11, vertices=28, location=(0, -0.43, wz), rotation=(math.pi / 2, 0, 0), bevel=0.018, mat=m_brass)
+        add_lathe_profile(f"titan_surr_{wz}", [(0.442, 0.0), (0.41, 0.032), (0.37, 0.026), (0.35, -0.005)], segments=56, location=(0, -0.505, wz), rotation=(math.pi / 2, 0, 0), mat=m_surround)
+        add_lathe_profile(f"titan_cone_{wz}", [(0.36, -0.004), (0.24, -0.072), (0.105, -0.12)], segments=56, location=(0, -0.505, wz), rotation=(math.pi / 2, 0, 0), mat=m_cone)
+        add_lathe_profile(f"titan_trim_{wz}", [(0.465, 0.01), (0.435, 0.01), (0.435, -0.01), (0.465, -0.01)], segments=56, location=(0, -0.51, wz), rotation=(math.pi / 2, 0, 0), mat=m_brass)
+        add_cylinder(f"titan_plug_{wz}", 0.084, 0.135, vertices=32, location=(0, -0.435, wz), rotation=(math.pi / 2, 0, 0), bevel=0.022, mat=m_copper)
 
     # Horizontal acoustic brass divider rail + top control deck
-    add_beveled_box("titan_divider", (0.96, 0.02, 0.022), location=(0, -0.512, 1.20), bevel_width=0.004, segments=2, mat=m_brass)
+    add_beveled_box("titan_divider", (0.96, 0.022, 0.022), location=(0, -0.512, 1.20), bevel_width=0.004, segments=2, mat=m_brass)
     add_beveled_box("titan_top_deck", (0.84, 0.34, 0.025), location=(0, -0.12, 2.395), bevel_width=0.008, segments=2, mat=m_baffle)
     for tx in [-0.22, 0.0, 0.22]:
         add_cylinder(f"titan_knob_{tx}", 0.048, 0.035, vertices=24, location=(tx, -0.12, 2.42), bevel=0.006, mat=m_brass)
@@ -520,20 +571,22 @@ def build_titan_800():
 # ==============================================================================
 def build_terra_sub():
     clear_scene()
-    m_chassis = make_pbr_mat("terra_chassis", (0.075, 0.082, 0.098), metallic=0.86, roughness=0.28, clearcoat=0.14)
+    m_chassis = make_pbr_mat("terra_chassis", (0.088, 0.098, 0.118), metallic=0.86, roughness=0.28, clearcoat=0.14)
     m_baffle = make_pbr_mat("terra_baffle", (0.035, 0.038, 0.046), metallic=0.45, roughness=0.48)
-    m_brass = make_pbr_mat("terra_brass", (0.82, 0.66, 0.36), metallic=0.94, roughness=0.22)
-    m_surround = make_pbr_mat("terra_surround", (0.03, 0.032, 0.036), metallic=0.05, roughness=0.78)
-    m_cone = make_pbr_mat("terra_cone", (0.11, 0.12, 0.14), metallic=0.35, roughness=0.44)
+    m_brass = make_pbr_mat("terra_brass", (0.86, 0.69, 0.38), metallic=0.95, roughness=0.20)
+    m_surround = make_pbr_mat("terra_surround", (0.028, 0.030, 0.035), metallic=0.06, roughness=0.72)
+    m_cone = make_pbr_mat("terra_cone", (0.16, 0.175, 0.205), metallic=0.44, roughness=0.36)
 
-    # Dense acoustic cube (1.50 W x 1.46 D x 1.46 H) elevated on machined isolation cones
-    add_beveled_box("terra_body", (1.50, 1.46, 1.44), location=(0, 0, 0.86), bevel_width=0.13, segments=5, mat=m_chassis)
+    # Dense acoustic cube (1.50 W x 1.46 D x 1.44 H) elevated on machined isolation cones
+    terra_body = add_beveled_box("terra_body", (1.50, 1.46, 1.44), location=(0, 0, 0.86), bevel_width=0.13, segments=5, mat=m_chassis)
+    cut_cylinder_pocket([terra_body], radius=0.562, depth=0.38, location=(0, -0.70, 0.92), vertices=64)
+    add_cylinder("terra_back", 0.565, 0.02, vertices=56, location=(0, -0.54, 0.92), rotation=(math.pi / 2, 0, 0), mat=m_baffle)
 
     # 10-inch front high-excursion woofer
-    add_lathe_profile("terra_surround", [(0.56, 0.0), (0.52, 0.045), (0.47, 0.04), (0.44, -0.01)], segments=64, location=(0, -0.735, 0.92), rotation=(math.pi / 2, 0, 0), mat=m_surround)
-    add_lathe_profile("terra_cone", [(0.45, -0.008), (0.30, -0.095), (0.14, -0.145)], segments=64, location=(0, -0.735, 0.92), rotation=(math.pi / 2, 0, 0), mat=m_cone)
-    add_lathe_profile("terra_trim", [(0.585, 0.01), (0.555, 0.01), (0.555, -0.01), (0.585, -0.01)], segments=64, location=(0, -0.742, 0.92), rotation=(math.pi / 2, 0, 0), mat=m_brass)
-    add_cylinder("terra_dustcap", 0.14, 0.08, vertices=32, location=(0, -0.63, 0.92), rotation=(math.pi / 2, 0, 0), bevel=0.025, mat=m_chassis)
+    add_lathe_profile("terra_surround", [(0.562, 0.0), (0.52, 0.048), (0.47, 0.042), (0.44, -0.01)], segments=64, location=(0, -0.732, 0.92), rotation=(math.pi / 2, 0, 0), mat=m_surround)
+    add_lathe_profile("terra_cone", [(0.45, -0.008), (0.30, -0.095), (0.14, -0.15)], segments=64, location=(0, -0.732, 0.92), rotation=(math.pi / 2, 0, 0), mat=m_cone)
+    add_lathe_profile("terra_trim", [(0.59, 0.012), (0.555, 0.012), (0.555, -0.01), (0.59, -0.01)], segments=64, location=(0, -0.738, 0.92), rotation=(math.pi / 2, 0, 0), mat=m_brass)
+    add_cylinder("terra_dustcap", 0.148, 0.11, vertices=36, location=(0, -0.635, 0.92), rotation=(math.pi / 2, 0, 0), bevel=0.032, mat=m_brass)
 
     # Lower slotted laminar bass-reflex port
     add_beveled_box("terra_port", (0.94, 0.08, 0.09), location=(0, -0.71, 0.25), bevel_width=0.018, segments=3, mat=m_baffle)

@@ -13,7 +13,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { ProductItem, MaterialFinish } from '../../types';
-import { ALPHA_PRODUCTS, FINISH_CONFIGS } from '../../data/productData';
+import { FINISH_CONFIGS } from '../../data/productData';
 import { MagneticButton } from '../ui/MagneticButton';
 
 interface ProductFocusPanelProps {
@@ -162,10 +162,6 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
     };
   }, [product, onClose, onCycleProduct, cancelAutoReturn, scheduleAutoReturn]);
 
-  const idx = product
-    ? ALPHA_PRODUCTS.findIndex((p) => p.id === product.id)
-    : -1;
-
   return (
     <AnimatePresence>
       {product && (
@@ -268,7 +264,7 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
             <div className="flex items-start justify-between gap-3 border-b border-[#f1ece2]/10 pb-4">
               <div className="min-w-0">
                 <div className="mono-label text-[10px] text-[#f2a33a]">
-                  {`${String(idx + 1).padStart(2, '0')} / 08 · ${product.categoryLabel}`}
+                  {product.categoryLabel}
                 </div>
                 <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#f1ece2] tracking-[-0.02em] mt-1">
                   {product.name}

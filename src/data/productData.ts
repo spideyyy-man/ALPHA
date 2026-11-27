@@ -505,6 +505,105 @@ export const ALPHA_PRODUCTS: ProductItem[] = [
   },
 ];
 
+export interface ProductBoundsSpec {
+  /** Raw GLB width × height × depth in Three.js meters */
+  rawSize: [number, number, number];
+  /** Normalized base scale on Sound Plaza plinths so every form factor reads with balanced luxury presence */
+  plinthScale: number;
+  /** Vertical seating offset above plinth top pad (0.71m) */
+  yOffset: number;
+  /** Custom plinth pad X/Z multiplier so wide horizontal bars & stereo pairs never overhang awkwardly */
+  plinthPadScale: [number, number];
+  /** Lateral spacing weight in the 5-product showroom arc */
+  arcWidthWeight: number;
+  /** Optimal camera distance during 3D inspection (desktop / mobile) */
+  inspectDistance: [number, number];
+  /** Optimal camera target Y offset during 3D inspection */
+  inspectTargetY: number;
+}
+
+export const PRODUCT_BOUNDS: Record<string, ProductBoundsSpec> = {
+  'alpha-monolith-01': {
+    rawSize: [1.62, 2.23, 0.96],
+    plinthScale: 0.68,
+    yOffset: 0.0,
+    plinthPadScale: [1.0, 1.0],
+    arcWidthWeight: 1.0,
+    inspectDistance: [4.05, 4.65],
+    inspectTargetY: 1.44,
+  },
+  'alpha-nomad-pro': {
+    rawSize: [1.72, 0.9, 0.79],
+    plinthScale: 0.82,
+    yOffset: 0.02,
+    plinthPadScale: [1.06, 0.94],
+    arcWidthWeight: 1.02,
+    inspectDistance: [3.15, 3.9],
+    inspectTargetY: 1.12,
+  },
+  'alpha-pulse-mini': {
+    rawSize: [1.18, 1.17, 0.56],
+    plinthScale: 0.82,
+    yOffset: 0.02,
+    plinthPadScale: [0.92, 0.92],
+    arcWidthWeight: 0.94,
+    inspectDistance: [2.95, 3.7],
+    inspectTargetY: 1.18,
+  },
+  'alpha-titan-800': {
+    rawSize: [1.42, 2.44, 1.02],
+    plinthScale: 0.64,
+    yOffset: 0.0,
+    plinthPadScale: [1.02, 1.02],
+    arcWidthWeight: 1.0,
+    inspectDistance: [3.65, 4.45],
+    inspectTargetY: 1.52,
+  },
+  'alpha-arc-atmos': {
+    rawSize: [3.25, 0.48, 0.65],
+    plinthScale: 0.58,
+    yOffset: 0.06,
+    plinthPadScale: [1.26, 0.88],
+    arcWidthWeight: 1.16,
+    inspectDistance: [4.45, 5.1],
+    inspectTargetY: 0.96,
+  },
+  'alpha-terra-sub': {
+    rawSize: [1.5, 1.58, 1.48],
+    plinthScale: 0.68,
+    yOffset: 0.0,
+    plinthPadScale: [1.04, 1.04],
+    arcWidthWeight: 1.02,
+    inspectDistance: [3.35, 4.15],
+    inspectTargetY: 1.26,
+  },
+  'alpha-studio-duo': {
+    rawSize: [2.32, 1.49, 0.78],
+    plinthScale: 0.62,
+    yOffset: 0.0,
+    plinthPadScale: [1.18, 0.96],
+    arcWidthWeight: 1.1,
+    inspectDistance: [3.65, 4.45],
+    inspectTargetY: 1.24,
+  },
+  'alpha-iso-dock': {
+    rawSize: [1.32, 0.77, 1.32],
+    plinthScale: 0.88,
+    yOffset: 0.02,
+    plinthPadScale: [0.94, 0.94],
+    arcWidthWeight: 0.94,
+    inspectDistance: [2.85, 3.55],
+    inspectTargetY: 1.05,
+  },
+};
+
+export function getProductBounds(productId?: string): ProductBoundsSpec {
+  if (productId && PRODUCT_BOUNDS[productId]) {
+    return PRODUCT_BOUNDS[productId];
+  }
+  return PRODUCT_BOUNDS['alpha-monolith-01'];
+}
+
 export const CHAPTERS = [
   { id: 'hero', code: '01', label: 'Flagship' },
   { id: 'engineering', code: '02', label: 'Engineering' },

@@ -124,11 +124,12 @@ test.describe('ALPHA RESONANCE WORLD — Transformed 5-Act Flagship Experience',
 
     // Step forward and verify editorial card updates cleanly
     await page.getByTestId('exhibit-next').click();
-    await expect(page.getByTestId('exhibit-caption')).toContainText('02 / 08', {
-      timeout: 10000,
-    });
     await expect(page.getByTestId('exhibit-caption')).toContainText(
-      'ALPHA Nomad Pro'
+      'ALPHA Nomad Pro',
+      { timeout: 10000 }
+    );
+    await expect(page.getByTestId('exhibit-caption')).toContainText(
+      'Outdoor & Waterproof'
     );
 
     // Enter dedicated 3D product inspection
@@ -148,12 +149,13 @@ test.describe('ALPHA RESONANCE WORLD — Transformed 5-Act Flagship Experience',
     await page.getByTestId('focus-next').click();
     await expect(focusPanel).toContainText('ALPHA Pulse Go', { timeout: 6000 });
 
-    // Return via persistent Back to Collection control — verify carousel restores product 03 without trap!
+    // Return via persistent Back to Collection control — verify carousel restores Pulse Go without trap!
     await backBtn.click();
     await expect(focusPanel).toBeHidden({ timeout: 10000 });
-    await expect(page.getByTestId('exhibit-caption')).toContainText('03 / 08', {
-      timeout: 10000,
-    });
+    await expect(page.getByTestId('exhibit-caption')).toContainText(
+      'ALPHA Pulse Go',
+      { timeout: 10000 }
+    );
 
     // Re-enter 3D inspection and test Escape key return
     await page.getByTestId('exhibit-view-current').click();

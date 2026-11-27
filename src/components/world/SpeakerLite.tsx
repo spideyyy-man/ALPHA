@@ -45,39 +45,45 @@ export const SpeakerLite: React.FC<SpeakerLiteProps> = ({
   const cachedMatsRef = useRef<CachedMatEntry[]>([]);
   const lastIllumRef = useRef<number>(-1);
 
-  // Cache material references once for smooth 60fps position-based carousel illumination
+  // Reset material cache when product/finish changes; lazy-populate in useFrame once Suspense GLB mounts
   useEffect(() => {
-    if (!rootRef.current || !illuminationRef || plinthIndex === undefined) {
-      cachedMatsRef.current = [];
-      return;
-    }
-    const entries: CachedMatEntry[] = [];
-    rootRef.current.traverse((obj) => {
-      if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshStandardMaterial) {
-        const mat = obj.material;
-        const isEmissive = mat.emissive && mat.emissive.getHex() !== 0x000000;
-        entries.push({
-          mat,
-          baseColor: mat.color.clone(),
-          baseEmissiveIntensity: mat.emissiveIntensity,
-          isEmissive,
-        });
-      }
-    });
-    cachedMatsRef.current = entries;
+    cachedMatsRef.current = [];
     lastIllumRef.current = -1;
   }, [illuminationRef, plinthIndex, productId, finish]);
 
   useFrame(() => {
-    if (!illuminationRef || plinthIndex === undefined || cachedMatsRef.current.length === 0) {
+    if (!illuminationRef || plinthIndex === undefined || !rootRef.current) {
       return;
     }
+    if (cachedMatsRef.current.length === 0 && rootRef.current.children.length > 0) {
+      const entries: CachedMatEntry[] = [];
+      rootRef.current.traverse((obj) => {
+        if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshStandardMaterial) {
+          const mat = obj.material;
+          const isEmissive = Boolean(mat.emissive && mat.emissive.getHex() !== 0x000000);
+          entries.push({
+            mat,
+            baseColor: mat.color.clone(),
+            baseEmissiveIntensity: mat.emissiveIntensity,
+            isEmissive,
+          });
+        }
+      });
+      if (entries.length > 0) {
+        cachedMatsRef.current = entries;
+        lastIllumRef.current = -1;
+      } else {
+        return;
+      }
+    }
+    if (cachedMatsRef.current.length === 0) return;
+
     const illum = illuminationRef.current[plinthIndex] ?? 1;
     if (Math.abs(illum - lastIllumRef.current) < 0.004) return;
     lastIllumRef.current = illum;
 
-    const diffuseMult = 0.38 + illum * 0.68;
-    const envMult = 0.28 + illum * 1.12;
+    const diffuseMult = 0.34 + illum * 0.72;
+    const envMult = 0.26 + illum * 1.18;
     const emissiveMult = 0.2 + illum * 0.9;
 
     for (let i = 0; i < cachedMatsRef.current.length; i++) {

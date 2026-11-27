@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ALPHA_PRODUCTS, getProductBounds } from '../data/productData';
 
 export type StationId =
   | 'silence'
@@ -353,8 +354,8 @@ const KEYFRAMES: Keyframe[] = [
   { p: 0.562, pos: [16.6, 2.18, -70.6], target: [16.0, 1.55, -63.4], fov: 39, roll: 0.014 },
   { p: 0.585, pos: [12.3, 2.15, -70.8], target: [16.1, 1.52, -63.5], fov: 39, roll: 0 },
 
-  // Smooth elevated approach glide into Sound Plaza
-  { p: 0.608, pos: [4.2, 3.05, -42.4], target: [0.0, 1.55, -45.0], fov: 37, roll: 0 },
+  // Smooth elevated approach glide into Sound Plaza rotunda
+  { p: 0.608, pos: [4.2, 3.05, -42.4], target: [0.0, 1.55, -52.0], fov: 37, roll: 0 },
 
   // ACT 04: Sound Plaza (circular 8-product carousel 0.62..0.84 driven by orbitPose)
   {
@@ -517,8 +518,11 @@ export function getFocusPose(
   const cos = Math.cos(phi);
   const sin = Math.sin(phi);
 
+  const product = ALPHA_PRODUCTS[index];
+  const bounds = getProductBounds(product?.id);
+
   const Px = EXHIBITION_CENTER.x + EXHIBITION_PLINTH_RADIUS * cos;
-  const Py = 1.32;
+  const Py = bounds.inspectTargetY;
   const Pz = EXHIBITION_CENTER.z + EXHIBITION_PLINTH_RADIUS * sin;
 
   const nx = cos;
@@ -526,20 +530,21 @@ export function getFocusPose(
   const tx = sin;
   const tz = -cos;
 
-  const dist = cutaway ? (isMobile ? 5.1 : 4.25) : isMobile ? 4.1 : 3.35;
+  const baseDist = isMobile ? bounds.inspectDistance[1] : bounds.inspectDistance[0];
+  const dist = cutaway ? baseDist + (isMobile ? 0.95 : 0.85) : baseDist;
 
   if (isMobile) {
-    out.pos.set(Px + nx * dist, Py + 1.55, Pz + nz * dist);
-    out.target.set(Px, Py + 0.12, Pz);
+    out.pos.set(Px + nx * dist, Py + 1.15, Pz + nz * dist);
+    out.target.set(Px, Py - 0.12, Pz);
     out.fov = cutaway ? 44 : 40;
   } else {
-    const sideShift = cutaway ? 1.15 : 0.92;
+    const sideShift = cutaway ? 1.12 : 0.86;
     out.pos.set(
-      Px + nx * dist + tx * (cutaway ? 1.05 : 0.35),
-      Py + (cutaway ? 1.5 : 1.35),
-      Pz + nz * dist + tz * (cutaway ? 1.05 : 0.35)
+      Px + nx * dist + tx * (cutaway ? 1.02 : 0.32),
+      Py + (cutaway ? 1.05 : 0.88),
+      Pz + nz * dist + tz * (cutaway ? 1.02 : 0.32)
     );
-    out.target.set(Px + tx * sideShift, Py + 0.58, Pz + tz * sideShift);
+    out.target.set(Px + tx * sideShift, Py + 0.18, Pz + tz * sideShift);
     out.fov = cutaway ? 38 : 34;
   }
   out.roll = 0;
