@@ -17,8 +17,10 @@ import {
 } from '../../../world/materials/acousticTextures';
 import {
   BlenderBasaltCluster,
+  BlenderIsoDock,
   BlenderLoungeChair,
   BlenderPlanterUrn,
+  BlenderReferenceDuo,
 } from '../../3d/BlenderAssets';
 
 const BOOK_COLORS = ['#8f4736', '#33495e', '#bfa174', '#262b33', '#526149', '#7d5e45'];
@@ -210,8 +212,6 @@ export const PersonaWorlds: React.FC = () => {
 
   const turntablePlatterRef = useRef<THREE.Group>(null);
   const creatorFigureRef = useRef<THREE.Group>(null);
-  const creatorWaveRefs = useRef<(THREE.Mesh | null)[]>([]);
-  const socialWaveRefs = useRef<(THREE.Mesh | null)[]>([]);
   const fireGlowRef = useRef<THREE.PointLight>(null);
   const booksInstancedRef = useRef<THREE.InstancedMesh>(null);
   const skylineInstancedRef = useRef<THREE.InstancedMesh>(null);
@@ -335,10 +335,10 @@ export const PersonaWorlds: React.FC = () => {
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        uZenith: { value: new THREE.Color('#070b14') },
-        uMidSky: { value: new THREE.Color('#16243d') },
-        uHorizon: { value: new THREE.Color('#363746') },
-        uWarmMist: { value: new THREE.Color('#7a5338') },
+        uZenith: { value: new THREE.Color('#09101f') },
+        uMidSky: { value: new THREE.Color('#1d3050') },
+        uHorizon: { value: new THREE.Color('#474c5e') },
+        uWarmMist: { value: new THREE.Color('#9e643a') },
       },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -355,31 +355,31 @@ export const PersonaWorlds: React.FC = () => {
         varying vec2 vUv;
         void main() {
           float y = vUv.y;
-          vec3 sky = mix(uHorizon, uMidSky, smoothstep(0.14, 0.50, y));
-          sky = mix(sky, uZenith, smoothstep(0.46, 0.92, y));
+          vec3 sky = mix(uHorizon, uMidSky, smoothstep(0.18, 0.56, y));
+          sky = mix(sky, uZenith, smoothstep(0.52, 0.96, y));
 
-          // Golden-amber twilight horizon band
-          float glowBand = exp(-pow((y - 0.20) * 6.0, 2.0)) * (0.45 + 0.55 * smoothstep(0.0, 0.6, sin(vUv.x * 3.14159)));
-          sky = mix(sky, uWarmMist, glowBand * 0.58);
+          // Golden-amber twilight horizon glow band
+          float glowBand = exp(-pow((y - 0.28) * 5.2, 2.0)) * (0.52 + 0.48 * smoothstep(0.0, 0.65, sin(vUv.x * 3.14159)));
+          sky = mix(sky, uWarmMist, glowBand * 0.62);
 
-          // Distant layered coastal mountain ridge silhouettes
-          float ridge1 = 0.23 + 0.055 * sin(vUv.x * 13.0 + 0.8) + 0.028 * cos(vUv.x * 27.0) + 0.012 * sin(vUv.x * 53.0);
-          float ridge2 = 0.18 + 0.042 * sin(vUv.x * 19.0 + 2.4) + 0.02 * sin(vUv.x * 39.0);
+          // Distant layered coastal sea-stack & mountain headland silhouettes with atmospheric depth
+          float ridge1 = 0.28 + 0.052 * sin(vUv.x * 13.0 + 0.8) + 0.028 * cos(vUv.x * 27.0) + 0.012 * sin(vUv.x * 53.0);
+          float ridge2 = 0.22 + 0.040 * sin(vUv.x * 19.0 + 2.4) + 0.018 * sin(vUv.x * 39.0);
           float m1 = smoothstep(ridge1 + 0.008, ridge1 - 0.004, y);
           float m2 = smoothstep(ridge2 + 0.007, ridge2 - 0.004, y);
 
-          vec3 col = mix(sky, vec3(0.09, 0.12, 0.18), m1 * 0.88);
-          col = mix(col, vec3(0.05, 0.07, 0.11), m2);
+          vec3 col = mix(sky, vec3(0.11, 0.15, 0.23), m1 * 0.86);
+          col = mix(col, vec3(0.06, 0.09, 0.14), m2);
 
           // Coastal ocean water plane & dusk reflection shimmer below headland line
-          float waterMask = smoothstep(0.155, 0.14, y);
+          float waterMask = smoothstep(0.175, 0.155, y);
           float wave = 0.5 + 0.5 * sin(y * 340.0 + sin(vUv.x * 42.0) * 3.0);
-          vec3 waterCol = mix(vec3(0.05, 0.08, 0.13), uWarmMist * 0.55, wave * 0.35 * glowBand);
+          vec3 waterCol = mix(vec3(0.06, 0.09, 0.15), uWarmMist * 0.55, wave * 0.35 * glowBand);
           col = mix(col, waterCol, waterMask);
 
-          // Subtle sea-mist veil at base of headland
-          float mist = exp(-pow((y - 0.155) * 16.0, 2.0)) * 0.26;
-          col += vec3(0.34, 0.38, 0.48) * mist;
+          // Soft coastal sea-mist veil at base of headlands
+          float mist = exp(-pow((y - 0.20) * 14.0, 2.0)) * 0.32;
+          col += vec3(0.36, 0.42, 0.54) * mist;
 
           gl_FragColor = vec4(col, 1.0);
         }
@@ -387,15 +387,15 @@ export const PersonaWorlds: React.FC = () => {
     });
   }, []);
 
-  // Social One nocturnal city twilight dome + horizon warmth
+  // Social One nocturnal city twilight dome + warm urban horizon glow
   const urbanHorizonMat = useMemo(() => {
     return new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        uZenith: { value: new THREE.Color('#080b14') },
-        uMid: { value: new THREE.Color('#182138') },
-        uHaze: { value: new THREE.Color('#3b2d2c') },
+        uZenith: { value: new THREE.Color('#090d18') },
+        uMid: { value: new THREE.Color('#1c2742') },
+        uHaze: { value: new THREE.Color('#4c3530') },
       },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -702,21 +702,8 @@ export const PersonaWorlds: React.FC = () => {
         turntablePlatterRef.current.rotation.y = t * 1.1;
       }
       if (creatorFigureRef.current) {
-        creatorFigureRef.current.rotation.z = Math.sin(t * 0.95) * 0.012;
-        creatorFigureRef.current.rotation.x = -0.05 + Math.cos(t * 1.35) * 0.01;
-      }
-      const audioBoost = world.audio.mid * 0.45 + (turntableActive ? 0.22 : 0.06);
-      for (let i = 0; i < creatorWaveRefs.current.length; i++) {
-        const bar = creatorWaveRefs.current[i];
-        if (!bar) continue;
-        const env = Math.sin((i / Math.max(1, creatorWaveRefs.current.length - 1)) * Math.PI);
-        const wave =
-          0.35 +
-          env *
-            (0.55 +
-              0.45 * Math.sin(t * 2.4 + i * 0.48) * Math.cos(t * 1.3 - i * 0.25)) *
-            (1 + audioBoost);
-        bar.scale.y = wave;
+        creatorFigureRef.current.rotation.z = Math.sin(t * 0.85) * 0.009;
+        creatorFigureRef.current.rotation.x = -0.04 + Math.cos(t * 1.15) * 0.008;
       }
     }
 
@@ -725,14 +712,6 @@ export const PersonaWorlds: React.FC = () => {
         const baseFire = fireStoked ? 24 : 14;
         fireGlowRef.current.intensity =
           baseFire + Math.sin(t * 3.1) * 2.1 + Math.cos(t * 5.2) * 1.0;
-      }
-      const bassPulse = 1 + world.audio.bass * 0.28;
-      for (let i = 0; i < socialWaveRefs.current.length; i++) {
-        const ring = socialWaveRefs.current[i];
-        if (!ring) continue;
-        const cycle = (t * 0.42 + i * 0.33) % 1;
-        const s = (0.85 + cycle * 0.65) * bassPulse;
-        ring.scale.set(s, s, 1);
       }
     }
 
@@ -755,49 +734,62 @@ export const PersonaWorlds: React.FC = () => {
 
         {/* Continuous Sculpted Coastal Basalt Headland Terrain + Reflective Sea Inlet Plane */}
         <mesh geometry={explorerTerrainGeo} position={[0, 0, -1.2]} receiveShadow>
-          <meshPhysicalMaterial
+          <meshStandardMaterial
             vertexColors
+            color="#9aa3b2"
             map={graniteMaps.map}
             roughnessMap={graniteMaps.roughnessMap}
             normalMap={graniteMaps.normalMap}
-            roughness={0.8}
-            metalness={0.08}
-            clearcoat={0.06}
-            clearcoatRoughness={0.62}
+            roughness={0.9}
+            metalness={0.02}
+            envMapIntensity={0.22}
           />
         </mesh>
         {/* Dark Reflective Coastal Ocean Cove Surface on Right & Horizon Drop-Off */}
         <mesh position={[0, -0.04, -2.0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[42, 42]} />
-          <meshPhysicalMaterial
-            color="#0b1522"
-            roughness={0.16}
-            metalness={0.68}
-            clearcoat={0.92}
-            clearcoatRoughness={0.12}
+          <meshStandardMaterial
+            color="#0b1626"
+            roughness={0.32}
+            metalness={0.35}
+            envMapIntensity={0.4}
             normalMap={stoneMaps.normalMap}
           />
         </mesh>
-        {/* Slatted Cedar Architectural Trail Deck Platform with Restrained Warm Brass Edge Trim */}
+        {/* Grounded Smoked-Cedar Expedition Deck with Basalt Pier Footings & Warm Brass Trim */}
         <group position={[0, 0.24, -0.4]}>
+          {/* Dry-stacked basalt stone deck foundation piers anchoring platform into headland bedrock */}
+          {[
+            [-2.4, -1.35],
+            [2.4, -1.35],
+            [-2.4, 1.35],
+            [2.4, 1.35],
+          ].map(([fx, fz], fi) => (
+            <mesh key={`deck-pier-${fi}`} position={[fx, -0.14, fz]} receiveShadow>
+              <boxGeometry args={[0.46, 0.32, 0.46]} />
+              <meshStandardMaterial color="#1f2530" map={graniteMaps.map} roughness={0.88} envMapIntensity={0.2} />
+            </mesh>
+          ))}
           <mesh position={[0, 0.04, 0]} receiveShadow>
-            <boxGeometry args={[5.4, 0.08, 3.3]} />
+            <boxGeometry args={[5.4, 0.1, 3.3]} />
             <meshStandardMaterial
-              color="#3c2d21"
+              color="#4a311e"
               map={woodMaps.map}
               roughnessMap={woodMaps.roughnessMap}
               normalMap={woodMaps.normalMap}
-              roughness={0.68}
+              roughness={0.82}
+              metalness={0.0}
+              envMapIntensity={0.2}
             />
           </mesh>
-          <mesh position={[0, 0.015, 1.66]}>
-            <boxGeometry args={[4.8, 0.014, 0.02]} />
+          <mesh position={[0, 0.005, 1.66]}>
+            <boxGeometry args={[4.9, 0.016, 0.022]} />
             <meshStandardMaterial
               color="#c89b52"
               metalness={0.88}
               roughness={0.28}
               emissive={PALETTE.sodium}
-              emissiveIntensity={0.12}
+              emissiveIntensity={0.14}
             />
           </mesh>
         </group>
@@ -998,20 +990,31 @@ export const PersonaWorlds: React.FC = () => {
             <meshStandardMaterial color="#e0d8cc" roughness={0.42} />
           </mesh>
 
-          {/* Coiled Climbing Rope & Chamfered Canvas Expedition Pack */}
+          {/* Coiled Climbing Rope & Detailed Canvas Expedition Pack Resting Beside Bench */}
           <mesh position={[1.15, 0.835, -0.28]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[0.2, 0.036, 12, 24]} />
-            <meshStandardMaterial color="#915936" roughness={0.92} />
+            <meshStandardMaterial color="#875232" roughness={0.92} />
           </mesh>
-          <group position={[1.38, 0.28, 0.45]} rotation={[0.12, -0.4, 0]}>
-            <BlobShadow position={[0, -0.26, 0]} size={0.85} opacity={0.48} />
+          <group position={[-1.72, 0.3, -0.68]} rotation={[0.14, 0.42, 0]}>
+            <BlobShadow position={[0, -0.28, 0]} size={0.85} opacity={0.5} />
             <mesh geometry={packGeo}>
               <meshStandardMaterial
-                color="#3e483c"
+                color="#333c32"
                 normalMap={fabricMaps.normalMap}
                 roughnessMap={fabricMaps.roughnessMap}
-                roughness={0.88}
+                roughness={0.92}
               />
+            </mesh>
+            {/* Leather Compression Straps, Brass Buckles & Top Canvas Bedroll */}
+            {[-0.12, 0.12].map((sx, si) => (
+              <mesh key={`strap-${si}`} position={[sx, 0.02, 0.145]}>
+                <boxGeometry args={[0.045, 0.56, 0.014]} />
+                <meshStandardMaterial color="#4a311f" roughness={0.72} />
+              </mesh>
+            ))}
+            <mesh position={[0, 0.34, 0]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.075, 0.075, 0.44, 16]} />
+              <meshStandardMaterial color="#4e4437" roughness={0.92} />
             </mesh>
           </group>
 
@@ -1065,26 +1068,27 @@ export const PersonaWorlds: React.FC = () => {
           ))}
         </group>
 
-        {/* Wide-Plank Walnut Studio Floor + Chamfered Woven Charcoal Rug */}
+        {/* Wide-Plank Smoked Walnut Studio Floor + Deep Charcoal Woven Rug */}
         <mesh position={[0, 0.08, 0]} receiveShadow>
           <boxGeometry args={[9.0, 0.16, 7.2]} />
           <meshStandardMaterial
-            color="#251c16"
+            color="#2b1a10"
             map={woodMaps.map}
-            roughnessMap={woodMaps.roughnessMap}
             normalMap={woodMaps.normalMap}
-            roughness={0.5}
-            metalness={0.12}
+            roughness={0.84}
+            metalness={0.0}
+            envMapIntensity={0.16}
           />
         </mesh>
         <group position={[0, 0.17, 0.3]}>
-          <BlobShadow position={[0, 0.004, 0]} size={5.8} opacity={0.35} />
+          <BlobShadow position={[0, 0.004, 0]} size={5.8} opacity={0.38} />
           <mesh geometry={creatorRugGeo}>
             <meshStandardMaterial
-              color="#28242b"
+              color="#1f1c23"
               normalMap={fabricMaps.normalMap}
               roughnessMap={fabricMaps.roughnessMap}
-              roughness={0.94}
+              roughness={0.96}
+              envMapIntensity={0.15}
             />
           </mesh>
         </group>
@@ -1159,39 +1163,90 @@ export const PersonaWorlds: React.FC = () => {
           ))}
         </group>
 
-        {/* Blender 5.3 Sculpted Walnut & Bouclé Architectural Listening Chair (replaces primitive stool & stick-figure) */}
-        <group position={[-0.24, 0.18, 0.92]} rotation={[0, 0.12, 0]}>
-          <BlobShadow position={[0, 0.015, 0]} size={1.25} opacity={0.52} />
-          <group ref={creatorFigureRef} position={[0, 0.0, 0.28]} rotation={[0, Math.PI + 0.14, 0]}>
-            <Suspense fallback={null}>
-              <BlenderLoungeChair scale={1.06} />
-            </Suspense>
-          </group>
-        </group>
-
-        {/* Restrained Musical-Wave Filament Ribbon Between Stereo Reference Monitors */}
-        <group position={[0, 1.72, -0.56]}>
-          {Array.from({ length: 24 }, (_, wi) => {
-            const wx = -1.04 + (wi / 23) * 2.08;
+        {/* Recovered Upholstered Leather Drafting Stool + Subtle Seated Creator Silhouette (Understated, Never Stealing Focus) */}
+        <group position={[-0.22, 0.18, 0.94]} rotation={[0, 0.1, 0]}>
+          <BlobShadow position={[0, 0.015, 0]} size={0.95} opacity={0.52} />
+          {[0, 1, 2, 3].map((li) => {
+            const ang = (li / 4) * Math.PI * 2 + 0.4;
             return (
               <mesh
-                key={`cwave-${wi}`}
-                ref={(el) => {
-                  creatorWaveRefs.current[wi] = el;
-                }}
-                position={[wx, 0, 0]}
+                key={li}
+                position={[Math.cos(ang) * 0.14, 0.25, Math.sin(ang) * 0.14]}
+                rotation={[Math.sin(ang) * 0.2, 0, -Math.cos(ang) * 0.2]}
               >
-                <boxGeometry args={[0.012, 0.24, 0.012]} />
-                <meshStandardMaterial
-                  color="#e8c38e"
-                  emissive={PALETTE.sodium}
-                  emissiveIntensity={0.55}
-                  metalness={0.85}
-                  roughness={0.22}
-                />
+                <cylinderGeometry args={[0.014, 0.012, 0.52, 8]} />
+                <meshStandardMaterial color="#181b21" metalness={0.82} roughness={0.34} />
               </mesh>
             );
           })}
+          <mesh position={[0, 0.3, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.17, 0.012, 8, 24]} />
+            <meshStandardMaterial color="#252932" metalness={0.78} roughness={0.36} />
+          </mesh>
+          <mesh position={[0, 0.53, 0]}>
+            <cylinderGeometry args={[0.24, 0.22, 0.09, 24]} />
+            <meshStandardMaterial
+              color="#3d271a"
+              normalMap={fabricMaps.normalMap}
+              roughnessMap={fabricMaps.roughnessMap}
+              roughness={0.74}
+            />
+          </mesh>
+
+          {/* Subtle Inhabited Creator Silhouette Seated at Desk (Viewed Quietly from Behind) */}
+          <group ref={creatorFigureRef} position={[0, 0.58, -0.02]}>
+            {/* Tailored Dark Charcoal Wool Torso */}
+            <mesh position={[0, 0.25, 0]} rotation={[-0.08, 0, 0]}>
+              <capsuleGeometry args={[0.148, 0.32, 12, 20]} />
+              <meshStandardMaterial
+                color="#181c23"
+                normalMap={fabricMaps.normalMap}
+                roughness={0.94}
+              />
+            </mesh>
+            {/* Understated Sculpted Shoulders */}
+            <mesh position={[0, 0.42, -0.02]} rotation={[-0.08, 0, 0]} scale={[1.25, 0.55, 0.72]}>
+              <sphereGeometry args={[0.16, 18, 14]} />
+              <meshStandardMaterial
+                color="#1a1f27"
+                normalMap={fabricMaps.normalMap}
+                roughness={0.94}
+              />
+            </mesh>
+            {/* Natural Resting Arms Reaching Forward Toward Sketchbook & Vinyl Deck */}
+            {[-0.195, 0.195].map((ax, ai) => (
+              <mesh
+                key={`arm-${ai}`}
+                position={[ax, 0.31, -0.13]}
+                rotation={[0.56, ai === 0 ? -0.16 : 0.2, ai === 0 ? 0.1 : -0.1]}
+              >
+                <capsuleGeometry args={[0.045, 0.26, 8, 14]} />
+                <meshStandardMaterial color="#181c23" roughness={0.94} />
+              </mesh>
+            ))}
+            {/* Neck & Head Viewed Quietly from Behind */}
+            <mesh position={[0, 0.54, -0.04]}>
+              <cylinderGeometry args={[0.044, 0.05, 0.08, 14]} />
+              <meshStandardMaterial color="#5e4639" roughness={0.78} />
+            </mesh>
+            <group position={[0, 0.66, -0.05]} rotation={[-0.1, 0.12, 0]}>
+              <mesh>
+                <sphereGeometry args={[0.098, 20, 18]} />
+                <meshStandardMaterial color="#1a1614" roughness={0.92} />
+              </mesh>
+              {/* Subtle Over-Ear Studio Reference Headphones */}
+              <mesh rotation={[0, 0, Math.PI / 2]}>
+                <torusGeometry args={[0.106, 0.011, 10, 24, Math.PI]} />
+                <meshStandardMaterial color="#272c35" metalness={0.78} roughness={0.34} />
+              </mesh>
+              {[-0.102, 0.102].map((hx, hi) => (
+                <mesh key={`ear-${hi}`} position={[hx, -0.01, 0]} rotation={[0, 0, Math.PI / 2]}>
+                  <cylinderGeometry args={[0.038, 0.038, 0.024, 16]} />
+                  <meshStandardMaterial color="#9c753d" metalness={0.86} roughness={0.28} />
+                </mesh>
+              ))}
+            </group>
+          </group>
         </group>
 
         {/* Creator's Chamfered Walnut Studio Desk */}
@@ -1285,7 +1340,7 @@ export const PersonaWorlds: React.FC = () => {
             <meshStandardMaterial color="#1f2329" metalness={0.75} roughness={0.35} />
           </mesh>
 
-          {/* Brushed Brass Architect Task Lamp */}
+          {/* Brushed Brass Architect Task Lamp with Warm Illuminated Filament Core */}
           <group position={[-0.88, 0.99, -0.45]}>
             <mesh position={[0, 0.015, 0]}>
               <cylinderGeometry args={[0.11, 0.12, 0.03, 18]} />
@@ -1298,6 +1353,15 @@ export const PersonaWorlds: React.FC = () => {
             <mesh position={[0.12, 0.52, 0.15]} rotation={[0.45, 0, -0.2]}>
               <coneGeometry args={[0.14, 0.18, 18]} />
               <meshStandardMaterial color="#c9964a" normalMap={metalNormal} metalness={0.88} roughness={0.22} />
+            </mesh>
+            <mesh position={[0.14, 0.45, 0.19]}>
+              <sphereGeometry args={[0.038, 12, 10]} />
+              <meshStandardMaterial
+                color="#ffe2ad"
+                emissive={PALETTE.sodium}
+                emissiveIntensity={1.55}
+                toneMapped={false}
+              />
             </mesh>
           </group>
 
@@ -1316,29 +1380,21 @@ export const PersonaWorlds: React.FC = () => {
             ))}
           </group>
 
-          {/* REAL ALPHA PRODUCT: Matched L/R ALPHA Reference Duo ($1,149) + Magnetic Iso-Docks ($79) */}
+          {/* REAL ALPHA PRODUCT: Matched L/R ALPHA Reference Duo ($1,149) + Proportional Iso-Docks ($79) */}
           {[-1.52, 1.52].map((sx, idx) => (
             <group
               key={idx}
-              position={[sx, 0.99, -0.08]}
+              position={[sx, 0.985, -0.08]}
               rotation={[0, sx < 0 ? 0.22 : -0.22, 0]}
             >
-              <SpeakerLite
-                productId="alpha-iso-dock"
-                formFactor="portable"
-                finish="titanium"
-                scale={0.72}
-                isAccessory
-              />
-              <group position={[0, 0.09, 0]}>
-                <SpeakerLite
-                  productId="alpha-monolith-01"
-                  formFactor="monolith"
+              <Suspense fallback={null}>
+                <BlenderIsoDock finish="titanium" scale={[0.56, 0.42, 0.56]} />
+                <BlenderReferenceDuo
                   finish="brass"
-                  scale={0.68}
-                  highlight={0.22}
+                  scale={1.08}
+                  position={[0, 0.125, 0]}
                 />
-              </group>
+              </Suspense>
             </group>
           ))}
         </group>
@@ -1361,18 +1417,31 @@ export const PersonaWorlds: React.FC = () => {
           <meshStandardMaterial color="#10151f" map={stoneMaps.map} roughness={0.76} />
         </mesh>
 
-        {/* Stone Tile Rooftop Terrace Slab + Architectural Parapet Skirt */}
+        {/* Deep Honed Basalt Rooftop Paver Terrace Slab + Architectural Parapet Skirt */}
         <mesh position={[0, 0.08, 0]} receiveShadow>
           <boxGeometry args={[10.8, 0.16, 9.2]} />
           <meshStandardMaterial
-            color="#1c212c"
+            color="#1a1f29"
             map={stoneMaps.map}
-            roughnessMap={stoneMaps.roughnessMap}
             normalMap={stoneMaps.normalMap}
-            roughness={0.58}
-            metalness={0.18}
+            roughness={0.92}
+            metalness={0.0}
+            envMapIntensity={0.14}
           />
         </mesh>
+        {/* Subtle Architectural Paver Expansion Joint Grid */}
+        {[-3.2, -1.6, 0, 1.6, 3.2].map((jx, ji) => (
+          <mesh key={`paver-x-${ji}`} position={[jx, 0.162, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[0.025, 9.0]} />
+            <meshStandardMaterial color="#0c0f15" roughness={0.95} />
+          </mesh>
+        ))}
+        {[-2.4, -0.8, 0.8, 2.4].map((jz, ji) => (
+          <mesh key={`paver-z-${ji}`} position={[0, 0.162, jz]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[10.6, 0.025]} />
+            <meshStandardMaterial color="#0c0f15" roughness={0.95} />
+          </mesh>
+        ))}
         <mesh position={[0, 0.1, -4.52]}>
           <boxGeometry args={[11.1, 0.42, 0.26]} />
           <meshStandardMaterial color="#141922" map={stoneMaps.map} roughness={0.68} />
@@ -1415,12 +1484,18 @@ export const PersonaWorlds: React.FC = () => {
               <cylinderGeometry args={[0.01, 0.01, 0.28, 8]} />
               <meshStandardMaterial color="#15181e" roughness={0.5} />
             </mesh>
-            <mesh position={[0, -0.32, 0]}>
-              <sphereGeometry args={[0.095, 14, 12]} />
+            {/* Architectural Dark Brushed-Bronze Dome Shade */}
+            <mesh position={[0, -0.25, 0]}>
+              <coneGeometry args={[0.16, 0.12, 18, 1, true]} />
+              <meshStandardMaterial color="#231f1c" metalness={0.82} roughness={0.34} side={THREE.DoubleSide} />
+            </mesh>
+            {/* Warm Recessed Edison Filament Bulb */}
+            <mesh position={[0, -0.31, 0]}>
+              <sphereGeometry args={[0.062, 14, 12]} />
               <meshStandardMaterial
-                color="#ffca85"
-                emissive={PALETTE.sodium}
-                emissiveIntensity={1.55}
+                color="#ffc982"
+                emissive="#ff9f45"
+                emissiveIntensity={1.15}
                 toneMapped={false}
               />
             </mesh>
@@ -1543,17 +1618,29 @@ export const PersonaWorlds: React.FC = () => {
               metalness={0.14}
             />
           </mesh>
-          <mesh position={[0, 0.17, 0]}>
+          <mesh position={[0, 0.16, 0]}>
             <cylinderGeometry args={[0.64, 0.56, 0.05, 24]} />
-            <meshStandardMaterial color="#121012" roughness={0.95} />
+            <meshStandardMaterial color="#151110" roughness={0.95} />
+          </mesh>
+          {/* Subtle Warm Volcanic Ember Bed Glow Core */}
+          <mesh position={[0, 0.185, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[0.3, 24]} />
+            <meshStandardMaterial
+              color="#290d05"
+              emissive="#d9420e"
+              emissiveIntensity={fireStoked ? 1.15 : 0.45}
+              roughness={0.92}
+              envMapIntensity={0.1}
+            />
           </mesh>
           <instancedMesh ref={embersInstancedRef} args={[undefined, undefined, 14]}>
-            <dodecahedronGeometry args={[1, 0]} />
+            <dodecahedronGeometry args={[0.85, 0]} />
             <meshStandardMaterial
-              color="#ffffff"
-              emissive="#ff5a14"
-              emissiveIntensity={fireStoked ? 2.5 : 1.4}
-              roughness={0.6}
+              color="#1c1512"
+              emissive="#c93c0c"
+              emissiveIntensity={fireStoked ? 1.25 : 0.55}
+              roughness={0.92}
+              envMapIntensity={0.15}
             />
           </instancedMesh>
         </group>
@@ -1679,29 +1766,9 @@ export const PersonaWorlds: React.FC = () => {
           ))}
         </group>
 
-        {/* REAL ALPHA PRODUCT: ALPHA Titan 800 ($849, 800W Party Tower) + Subtle Acoustic Presence Waves */}
+        {/* REAL ALPHA PRODUCT: ALPHA Titan 800 ($849, 800W Architectural Party Tower) */}
         <group position={[2.22, 0.16, -1.25]} rotation={[0, -0.42, 0]}>
           <BlobShadow position={[0, 0.01, 0]} size={1.5} opacity={0.6} />
-          {/* Restrained Sound-Reactive Floor Acoustic Presence Rings */}
-          {[0, 1, 2].map((wi) => (
-            <mesh
-              key={`swave-${wi}`}
-              ref={(el) => {
-                socialWaveRefs.current[wi] = el;
-              }}
-              position={[0, 0.014, 0.18]}
-              rotation={[-Math.PI / 2, 0, 0]}
-            >
-              <ringGeometry args={[0.68 + wi * 0.26, 0.7 + wi * 0.26, 40]} />
-              <meshStandardMaterial
-                color={PALETTE.sodium}
-                emissive={PALETTE.sodium}
-                emissiveIntensity={0.45 - wi * 0.12}
-                transparent
-                opacity={0.24 - wi * 0.06}
-              />
-            </mesh>
-          ))}
           <SpeakerLite
             productId="alpha-titan-800"
             formFactor="party"
@@ -1718,26 +1785,27 @@ export const PersonaWorlds: React.FC = () => {
       {/* Center: [16, 0, -64]                                                */}
       {/* =================================================================== */}
       <group ref={sanctuaryGroupRef} position={[16, 0, -64]} rotation={[0, -2.55, 0]}>
-        {/* Timber Floor Base + Chamfered Boucle Area Rug */}
+        {/* Deep Smoked Walnut Cinema Floor + Chamfered Dark Wool Area Rug */}
         <mesh position={[-0.6, 0.08, 0]} receiveShadow>
           <boxGeometry args={[12.8, 0.16, 9.2]} />
           <meshStandardMaterial
-            color="#241c17"
+            color="#2b1b11"
             map={woodMaps.map}
-            roughnessMap={woodMaps.roughnessMap}
             normalMap={woodMaps.normalMap}
-            roughness={0.52}
-            metalness={0.12}
+            roughness={0.86}
+            metalness={0.0}
+            envMapIntensity={0.14}
           />
         </mesh>
         <group position={[0, 0.17, 0.75]}>
-          <BlobShadow position={[0, 0.004, 0]} size={6.8} opacity={0.36} />
+          <BlobShadow position={[0, 0.004, 0]} size={6.8} opacity={0.4} />
           <mesh geometry={rugGeo}>
             <meshStandardMaterial
-              color="#2c272f"
+              color="#1e1b22"
               normalMap={fabricMaps.normalMap}
               roughnessMap={fabricMaps.roughnessMap}
-              roughness={0.95}
+              roughness={0.96}
+              envMapIntensity={0.14}
             />
           </mesh>
         </group>
@@ -1770,16 +1838,21 @@ export const PersonaWorlds: React.FC = () => {
               <meshStandardMaterial color="#583c28" map={woodMaps.map} roughness={0.55} />
             </mesh>
           ))}
-          {/* Warm Linear Architectural Wall Sconce */}
-          <mesh position={[0.2, 0.35, -0.4]}>
-            <boxGeometry args={[0.06, 0.85, 0.1]} />
-            <meshStandardMaterial
-              color={PALETTE.sodium}
-              emissive={PALETTE.sodium}
-              emissiveIntensity={cinemaDim ? 1.15 : 1.9}
-              toneMapped={false}
-            />
-          </mesh>
+          {/* Recessed Dark-Bronze Indirect Architectural Wall-Washer */}
+          <group position={[0.18, 0.35, -0.4]}>
+            <mesh position={[0.02, 0, 0]}>
+              <boxGeometry args={[0.055, 0.78, 0.11]} />
+              <meshStandardMaterial color="#1f1b18" metalness={0.85} roughness={0.32} />
+            </mesh>
+            <mesh position={[-0.015, 0, 0]}>
+              <boxGeometry args={[0.014, 0.68, 0.06]} />
+              <meshStandardMaterial
+                color="#ffca85"
+                emissive={PALETTE.sodium}
+                emissiveIntensity={cinemaDim ? 0.65 : 1.15}
+              />
+            </mesh>
+          </group>
         </group>
 
         {/* Left Rear Framed Linen Acoustic Bas-Relief Art Piece + Brass Gallery Picture Light */}
@@ -1828,21 +1901,27 @@ export const PersonaWorlds: React.FC = () => {
           </mesh>
         </group>
 
-        {/* Right Slatted Timber Sanctuary Side Wall + Sconce Accent */}
+        {/* Right Slatted Timber Sanctuary Side Wall + Recessed Bronze Indirect Wall-Washer */}
         <group position={[4.55, 2.25, -0.2]}>
           <mesh>
             <boxGeometry args={[0.18, 4.5, 5.8]} />
             <meshStandardMaterial color="#171316" map={woodMaps.map} roughness={0.78} />
           </mesh>
-          <mesh position={[-0.14, 0.25, -0.8]}>
-            <boxGeometry args={[0.08, 0.65, 0.12]} />
-            <meshStandardMaterial
-              color={PALETTE.sodium}
-              emissive={PALETTE.sodium}
-              emissiveIntensity={1.25}
-              toneMapped={false}
-            />
-          </mesh>
+          {/* Recessed Dark-Bronze Indirect Wall-Washer (replaces harsh bright-yellow stick sconce) */}
+          <group position={[-0.13, 0.25, -0.8]}>
+            <mesh position={[-0.02, 0, 0]}>
+              <boxGeometry args={[0.06, 0.74, 0.12]} />
+              <meshStandardMaterial color="#211d1a" metalness={0.86} roughness={0.3} />
+            </mesh>
+            <mesh position={[0.018, 0, 0]}>
+              <boxGeometry args={[0.014, 0.64, 0.06]} />
+              <meshStandardMaterial
+                color="#ffca85"
+                emissive={PALETTE.sodium}
+                emissiveIntensity={cinemaDim ? 0.7 : 1.2}
+              />
+            </mesh>
+          </group>
         </group>
 
         {/* Coffered Acoustic Timber Ceiling Beams */}
@@ -1855,7 +1934,7 @@ export const PersonaWorlds: React.FC = () => {
           ))}
         </group>
 
-        {/* Interactive Sculptural Brass Reading Floor Lamp (toggles Cinema Dim vs Lounge Reading Glow) */}
+        {/* Interactive Sculptural Dark-Bronze & Linen Reading Floor Lamp */}
         <group
           position={[3.45, 0.16, 1.35]}
           onClick={(e) => {
@@ -1872,19 +1951,21 @@ export const PersonaWorlds: React.FC = () => {
           <BlobShadow position={[0, 0.015, 0]} size={0.85} opacity={0.48} />
           <mesh position={[0, 0.03, 0]}>
             <cylinderGeometry args={[0.24, 0.26, 0.06, 20]} />
-            <meshStandardMaterial color="#2a221c" metalness={0.82} roughness={0.3} />
+            <meshStandardMaterial color="#211c18" metalness={0.84} roughness={0.32} />
           </mesh>
           <mesh position={[0, 1.05, 0]}>
-            <cylinderGeometry args={[0.02, 0.025, 2.05, 10]} />
-            <meshStandardMaterial color="#c9964a" normalMap={metalNormal} metalness={0.88} roughness={0.24} />
+            <cylinderGeometry args={[0.018, 0.022, 2.05, 10]} />
+            <meshStandardMaterial color="#7d613b" normalMap={metalNormal} metalness={0.88} roughness={0.28} />
           </mesh>
-          <mesh position={[-0.22, 1.98, 0]} rotation={[0, 0, 0.25]}>
-            <coneGeometry args={[0.2, 0.22, 18]} />
+          {/* Woven Oatmeal Linen Drum Shade with Soft Warm Diffused Glow */}
+          <mesh position={[-0.18, 1.98, 0]} rotation={[0, 0, 0.12]}>
+            <cylinderGeometry args={[0.14, 0.21, 0.24, 24, 1, true]} />
             <meshStandardMaterial
-              color="#e6d9c5"
-              emissive={PALETTE.sodium}
-              emissiveIntensity={cinemaDim ? 0.85 : 2.1}
-              roughness={0.45}
+              color="#7a6b58"
+              emissive="#c9853b"
+              emissiveIntensity={cinemaDim ? 0.36 : 0.92}
+              roughness={0.88}
+              side={THREE.DoubleSide}
             />
           </mesh>
         </group>

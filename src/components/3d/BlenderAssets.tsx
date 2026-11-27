@@ -175,7 +175,12 @@ export const BlenderLoungeChair: React.FC<BlenderPropProps> = ({
           m.map = woodMaps.map;
           m.roughnessMap = woodMaps.roughnessMap;
           m.normalMap = woodMaps.normalMap;
-          m.color.set('#5a3d2b');
+          m.color.set('#4c3120');
+          m.roughness = 0.62;
+        } else if ((m.name || '').toLowerCase().includes('boucle')) {
+          m.color.set('#8d8478');
+          m.roughness = 0.94;
+          m.metalness = 0.0;
         }
         obj.material = m;
       }

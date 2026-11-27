@@ -305,12 +305,10 @@ export const SilenceTunnel: React.FC<SilenceTunnelProps> = ({ quality }) => {
           }}
           onPointerOut={() => setWorldCursor(null)}
         >
-          <meshPhysicalMaterial
-            color="#181e2a"
-            metalness={0.58}
-            roughness={0.38}
-            clearcoat={0.28}
-            clearcoatRoughness={0.3}
+          <meshStandardMaterial
+            color="#151a24"
+            metalness={0.32}
+            roughness={0.64}
           />
         </mesh>
 

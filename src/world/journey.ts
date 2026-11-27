@@ -350,9 +350,9 @@ const KEYFRAMES: Keyframe[] = [
   { p: 0.535, pos: [24.8, 2.65, -62.2], target: [29.4, 1.28, -58.2], fov: 39, roll: 0 },
 
   // Spatial turn into World 04: The Sanctuary Builder (Home Cinema Sanctuary, center [16, 0, -64])
-  // Pulled slightly back & symmetrically angled so projection screen is 100% unclipped and lounge chair clears HUD
-  { p: 0.562, pos: [16.6, 2.18, -70.6], target: [16.0, 1.55, -63.4], fov: 39, roll: 0.014 },
-  { p: 0.585, pos: [12.3, 2.15, -70.8], target: [16.1, 1.52, -63.5], fov: 39, roll: 0 },
+  // Pulled slightly back & symmetrically angled so projection screen, Terra Sub, and lounge chair clear HUD
+  { p: 0.562, pos: [16.6, 2.2, -71.0], target: [16.0, 1.56, -63.4], fov: 39, roll: 0.014 },
+  { p: 0.585, pos: [12.7, 2.22, -71.4], target: [15.9, 1.56, -63.5], fov: 39, roll: 0 },
 
   // Smooth elevated approach glide into Sound Plaza rotunda
   { p: 0.608, pos: [4.2, 3.05, -42.4], target: [0.0, 1.55, -52.0], fov: 37, roll: 0 },
@@ -373,10 +373,10 @@ const KEYFRAMES: Keyframe[] = [
     roll: 0,
   },
 
-  // ACT 05: Bespoke Studio (product centered cleanly in left-center 62% of frame, Studio lab drawer on right)
-  { p: 0.87, pos: [2.6, 2.25, -64.4], target: [0.85, 1.55, -72], fov: 35, roll: 0 },
-  { p: 0.905, pos: [0.85, 1.98, -64.6], target: [1.08, 1.48, -72], fov: 34, roll: 0 },
-  { p: 0.96, pos: [-0.85, 1.95, -64.8], target: [1.05, 1.48, -72], fov: 34, roll: 0 },
+  // ACT 05: Bespoke Studio (full uncropped speaker framed with generous negative space, Studio lab console on right)
+  { p: 0.87, pos: [2.6, 2.18, -63.4], target: [0.92, 1.42, -72], fov: 35, roll: 0 },
+  { p: 0.905, pos: [0.85, 1.94, -63.5], target: [1.02, 1.42, -72], fov: 35, roll: 0 },
+  { p: 0.96, pos: [-0.85, 1.92, -63.6], target: [1.0, 1.42, -72], fov: 35, roll: 0 },
   { p: 1.0, pos: [0, 44, -14], target: [0, 0, -44], fov: 40, roll: 0 },
 ];
 
@@ -499,9 +499,9 @@ export function getStudioPresetPose(
       break;
     case 'hero':
     default:
-      out.pos.set(isMobile ? 0.35 : 0.85, 1.98, isMobile ? -63.4 : -64.6);
-      out.target.set(offsetX, 1.48 + mobileY, -72.0);
-      out.fov = isMobile ? 42 : 34;
+      out.pos.set(isMobile ? 0.35 : 0.85, 1.94, isMobile ? -63.0 : -63.5);
+      out.target.set(offsetX, 1.42 + mobileY, -72.0);
+      out.fov = isMobile ? 42 : 35;
       break;
   }
   out.roll = 0;

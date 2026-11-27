@@ -61,7 +61,8 @@ export const Atelier: React.FC<AtelierProps> = ({
   const [hoveredSlab, setHoveredSlab] = useState<MaterialFinish | null>(null);
 
   const brushedNormal = useMemo(() => getBrushedNormalTexture(), []);
-  const normalScale = useMemo(() => new THREE.Vector2(0.32, 0.32), []);
+  const normalScale = useMemo(() => new THREE.Vector2(0.24, 0.24), []);
+  const turntableNormalScale = useMemo(() => new THREE.Vector2(0.1, 0.1), []);
 
   // Chamfered machined anodized metal sample billet geometry (low-profile architectural specimen blocks that never clutter the hero speaker silhouette)
   const sampleBilletGeo = useMemo(
@@ -123,6 +124,7 @@ export const Atelier: React.FC<AtelierProps> = ({
 
   useEffect(() => {
     targetAccentColorRef.current.set(activeFinishCfg.ringColor);
+    world.studio.finishRingColor = activeFinishCfg.ringColor;
   }, [activeFinishCfg.ringColor]);
 
   // Trigger coordinated cinematic product + lighting transition when switching Studio models
@@ -244,9 +246,9 @@ export const Atelier: React.FC<AtelierProps> = ({
           />
         ) : (
           <meshStandardMaterial
-            color="#141925"
-            metalness={0.6}
-            roughness={0.32}
+            color="#111520"
+            metalness={0.34}
+            roughness={0.54}
           />
         )}
       </mesh>
@@ -255,19 +257,21 @@ export const Atelier: React.FC<AtelierProps> = ({
       <mesh position={[0, 0.06, 0]} receiveShadow>
         <cylinderGeometry args={[2.55, 2.75, 0.1, 64]} />
         <meshStandardMaterial
-          color="#171c27"
-          metalness={0.82}
-          roughness={0.28}
+          color="#161b26"
+          metalness={0.72}
+          roughness={0.38}
           normalMap={brushedNormal}
+          normalScale={turntableNormalScale}
         />
       </mesh>
       <mesh position={[0, 0.125, 0]} receiveShadow>
         <cylinderGeometry args={[2.06, 2.12, 0.05, 64]} />
         <meshStandardMaterial
-          color="#1f2532"
-          metalness={0.86}
-          roughness={0.24}
+          color="#1c222f"
+          metalness={0.76}
+          roughness={0.36}
           normalMap={brushedNormal}
+          normalScale={turntableNormalScale}
         />
       </mesh>
 
@@ -350,8 +354,16 @@ export const Atelier: React.FC<AtelierProps> = ({
           finish={finish}
           grilleMaterial={grilleMaterial}
           formFactor={formFactor}
-          scale={formFactor === 'soundbar' ? 0.94 : 1.16}
-          position={[0, 1.56, 0]}
+          scale={formFactor === 'soundbar' ? 0.94 : 1.12}
+          position={[
+            0,
+            formFactor === 'soundbar'
+              ? 1.02
+              : formFactor === 'portable'
+              ? 1.14
+              : 1.44,
+            0,
+          ]}
           getExplosion={() => (studioView === 'cutaway' ? 0.92 : 0)}
           explosionScale={1.38}
           enclosureLift={1.1}

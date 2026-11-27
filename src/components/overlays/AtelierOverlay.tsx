@@ -173,20 +173,20 @@ export const AtelierOverlay: React.FC<AtelierOverlayProps> = ({
       <div className="flex-1 flex flex-col md:flex-row items-stretch md:items-center justify-end md:justify-between gap-4 min-h-0">
         {/* Desktop Left Floating Studio Camera & Angle Laboratory Controls */}
         {mode === 'immersive' && (
-          <div className="hidden md:flex flex-col justify-between self-stretch py-2 pointer-events-none">
-            <div className="space-y-1">
-              <div className="mono-label text-[10px] text-[#f2a33a] tracking-[0.2em]">
+          <div className="hidden md:flex flex-col justify-between self-stretch py-1 pointer-events-none">
+            <div className="space-y-0.5">
+              <div className="mono-label text-[9px] text-[#f2a33a] tracking-[0.2em]">
                 05 / BESPOKE DESIGN LAB
               </div>
               <KineticText
                 text="Studio"
                 mode="precision"
                 as="h2"
-                className="display-l text-[#f1ece2]"
+                className="font-display font-bold tracking-[-0.03em] text-3xl lg:text-4xl leading-none text-[#f1ece2]"
                 scrollControlled
               />
-              <p className="mono-label text-[10px] text-[#f1ece2]/50">
-                {`${selectedFinish.code} · DRAG STAGE TO ORBIT`}
+              <p className="mono-label text-[9px] text-[#f1ece2]/50 pt-0.5">
+                {`${selectedFinish.code} · DRAG TO ORBIT`}
               </p>
             </div>
 
@@ -243,31 +243,20 @@ export const AtelierOverlay: React.FC<AtelierOverlayProps> = ({
           data-lenis-prevent
         >
           {/* Console Header + Directional Product Navigation Arrows */}
-          <div className="shrink-0 space-y-2.5 pb-3 border-b border-[#f1ece2]/10">
+          <div className="shrink-0 space-y-2 pb-3 border-b border-[#f1ece2]/10">
             <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="mono-label text-[9px] text-[#f1ece2]/45">
-                  {`BESPOKE STUDIO · 0${selectedModelIdx + 1} / 0${ATELIER_MODELS.length}`}
-                </div>
-                <motion.h2
-                  key={selectedModel.productId}
-                  initial={{ opacity: 0, x: 12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                  className="font-display font-bold tracking-[-0.025em] text-[#f1ece2] text-base sm:text-xl leading-tight mt-0.5 truncate"
-                >
-                  {selectedModel.name}
-                </motion.h2>
+              <div className="mono-label text-[9px] text-[#f1ece2]/45 whitespace-nowrap">
+                {`BESPOKE STUDIO · 0${selectedModelIdx + 1} / 0${ATELIER_MODELS.length}`}
               </div>
 
-              {/* Directional Studio Product Switcher Arrows */}
+              {/* Explicit Directional Studio Product Switcher Arrows */}
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   data-testid="studio-prev-product"
                   aria-label={`Previous Product: ${prevModel.name}`}
                   onClick={() => handleStepModel(-1)}
-                  className="p-2 rounded-full border border-[#f1ece2]/14 text-[#f1ece2]/80 hover:text-[#f1ece2] hover:border-[#f1ece2]/45 transition-all cursor-pointer"
+                  className="p-1.5 rounded-full border border-[#f1ece2]/14 text-[#f1ece2]/80 hover:text-[#f1ece2] hover:border-[#f1ece2]/45 transition-all cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
@@ -276,7 +265,7 @@ export const AtelierOverlay: React.FC<AtelierOverlayProps> = ({
                   data-testid="studio-next-product"
                   aria-label={`Next Product: ${nextModel.name}`}
                   onClick={() => handleStepModel(1)}
-                  className="p-2 rounded-full border border-[#f1ece2]/14 text-[#f1ece2]/80 hover:text-[#f1ece2] hover:border-[#f1ece2]/45 transition-all cursor-pointer"
+                  className="p-1.5 rounded-full border border-[#f1ece2]/14 text-[#f1ece2]/80 hover:text-[#f1ece2] hover:border-[#f1ece2]/45 transition-all cursor-pointer"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -284,13 +273,23 @@ export const AtelierOverlay: React.FC<AtelierOverlayProps> = ({
                   type="button"
                   onClick={() => onInspectProduct(catalogProduct)}
                   data-testid="studio-full-specs"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-[#f1ece2]/14 mono-label text-[9px] text-[#f1ece2]/75 hover:text-[#f1ece2] hover:border-[#f1ece2]/40 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[#f1ece2]/14 mono-label text-[9px] text-[#f1ece2]/75 hover:text-[#f1ece2] hover:border-[#f1ece2]/40 transition-colors cursor-pointer"
                 >
                   <Eye className="w-3 h-3" />
                   <span>SPECS</span>
                 </button>
               </div>
             </div>
+
+            <motion.h2
+              key={selectedModel.productId}
+              initial={{ opacity: 0, x: 12 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+              className="font-display font-bold tracking-[-0.025em] text-[#f1ece2] text-lg sm:text-xl leading-tight"
+            >
+              {selectedModel.name}
+            </motion.h2>
 
             {/* Mobile View Preset Pills */}
             {mode === 'immersive' && (
@@ -543,15 +542,15 @@ export const AtelierOverlay: React.FC<AtelierOverlayProps> = ({
           <div className="shrink-0 pt-3 border-t border-[#f1ece2]/12 space-y-2">
             <div
               data-testid="config-summary-text"
-              className="mono-label text-[10px] text-[#f1ece2]/75 leading-relaxed truncate"
+              className="text-[11px] font-sans text-[#f1ece2]/75 leading-snug"
             >
               {`${selectedModel.name} — ${selectedFinish.name} · ${selectedGrille.name}`}
             </div>
 
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="mono-label text-[9px] text-[#f1ece2]/45 truncate">
-                  {`BUILD · ${buildCode}`}
+                <div className="mono-label text-[9px] text-[#f1ece2]/45 whitespace-nowrap">
+                  {buildCode}
                 </div>
                 <div className="font-display text-2xl font-bold text-[#f1ece2] leading-tight">
                   ${totalPrice}

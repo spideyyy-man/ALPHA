@@ -370,12 +370,12 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
           />
         ) : (
           <meshStandardMaterial
-            color="#161d2a"
+            color="#111620"
             map={stoneMaps.map}
-            roughnessMap={stoneMaps.roughnessMap}
             normalMap={stoneMaps.normalMap}
-            roughness={0.34}
-            metalness={0.54}
+            roughness={0.82}
+            metalness={0.14}
+            envMapIntensity={0.22}
           />
         )}
       </mesh>

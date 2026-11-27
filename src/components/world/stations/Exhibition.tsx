@@ -332,12 +332,12 @@ export const Exhibition: React.FC<ExhibitionProps> = ({
       >
         <circleGeometry args={[15.8, 72]} />
         <meshStandardMaterial
-          color="#0c1018"
+          color="#101520"
           map={stoneMaps.map}
-          roughnessMap={stoneMaps.roughnessMap}
           normalMap={stoneMaps.normalMap}
-          metalness={0.28}
-          roughness={0.62}
+          metalness={0.18}
+          roughness={0.8}
+          envMapIntensity={0.2}
         />
       </mesh>
 
