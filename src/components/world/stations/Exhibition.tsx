@@ -365,46 +365,8 @@ export const Exhibition: React.FC<ExhibitionProps> = ({
         />
       </mesh>
 
-      {/* Dynamic Focused Product Lighting Hierarchy Rig */}
+      {/* Illumination handled by constant-count global StationLightRig */}
       <primitive object={spotTarget.current} />
-      <spotLight
-        ref={spotRef}
-        target={spotTarget.current}
-        position={[0, 7.6, -42]}
-        angle={0.42}
-        penumbra={0.82}
-        intensity={74}
-        distance={26}
-        color="#fff6e9"
-      />
-      <pointLight
-        ref={fillLightRef}
-        position={[0, 2.7, -41]}
-        intensity={26}
-        distance={13}
-        color="#e4ecfc"
-      />
-      <pointLight
-        ref={rimLightRef}
-        position={[0, 3.8, -48]}
-        intensity={22}
-        distance={12}
-        color={PALETTE.sodium}
-      />
-      <pointLight
-        ref={hoverLightRef}
-        position={[0, 3.0, -44]}
-        intensity={0}
-        distance={11}
-        color={PALETTE.bone}
-      />
-      {/* Gentle central atmospheric anchor so distant pedestals remain subtly visible */}
-      <pointLight
-        position={[EXHIBITION_CENTER.x, 4.4, EXHIBITION_CENTER.z]}
-        intensity={12}
-        distance={26}
-        color="#3b5ea8"
-      />
 
       {ALPHA_PRODUCTS.map((product, i) => {
         const phi = Math.PI / 2 + i * (Math.PI / 4);

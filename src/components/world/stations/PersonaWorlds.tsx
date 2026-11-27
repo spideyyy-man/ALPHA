@@ -986,12 +986,6 @@ export const PersonaWorlds: React.FC = () => {
               <torusGeometry args={[0.095, 0.008, 8, 20, Math.PI]} />
               <meshStandardMaterial color="#c9964a" metalness={0.92} roughness={0.22} />
             </mesh>
-            <pointLight
-              position={[0.12, 0.55, 0.15]}
-              color="#ffb45c"
-              intensity={lanternBright ? 22 : 7}
-              distance={14}
-            />
           </group>
 
           {/* Brushed Steel Thermos & Enamel Camp Mug */}
@@ -1046,8 +1040,6 @@ export const PersonaWorlds: React.FC = () => {
         </group>
 
         {/* Cool Coastal Dusk Rim + Subtle Overlook Bounce */}
-        <pointLight position={[-3.5, 5.4, -3.5]} color="#6f97db" intensity={18} distance={24} />
-        <pointLight position={[2.8, 3.2, 2.8]} color="#c9d7ee" intensity={9} distance={14} />
       </group>
 
       {/* =================================================================== */}
@@ -1071,7 +1063,6 @@ export const PersonaWorlds: React.FC = () => {
               <meshStandardMaterial color="#181e29" roughness={0.58} />
             </mesh>
           ))}
-          <pointLight position={[-1.0, 2.6, 0]} color="#5378b8" intensity={12} distance={14} />
         </group>
 
         {/* Wide-Plank Walnut Studio Floor + Chamfered Woven Charcoal Rug */}
@@ -1138,7 +1129,6 @@ export const PersonaWorlds: React.FC = () => {
             <boxGeometry args={[0.04, 0.05, 4.44]} />
             <meshStandardMaterial color="#141820" metalness={0.8} roughness={0.32} />
           </mesh>
-          <pointLight position={[1.2, 0.4, 0]} color="#6f97d4" intensity={15} distance={11} />
         </group>
 
         {/* Right Walnut Library Bookcase Wall with 36 Books & LP Sleeves */}
@@ -1309,7 +1299,6 @@ export const PersonaWorlds: React.FC = () => {
               <coneGeometry args={[0.14, 0.18, 18]} />
               <meshStandardMaterial color="#c9964a" normalMap={metalNormal} metalness={0.88} roughness={0.22} />
             </mesh>
-            <pointLight position={[0.18, 0.44, 0.22]} color="#ffbe6e" intensity={20} distance={11} />
           </group>
 
           {/* Wooden Vinyl Jacket Crate */}
@@ -1354,7 +1343,6 @@ export const PersonaWorlds: React.FC = () => {
           ))}
         </group>
 
-        <pointLight position={[0, 4.0, 2.2]} color={PALETTE.bone} intensity={15} distance={16} />
       </group>
 
       {/* =================================================================== */}
@@ -1372,7 +1360,6 @@ export const PersonaWorlds: React.FC = () => {
           <boxGeometry args={[20.0, 0.24, 17.5]} />
           <meshStandardMaterial color="#10151f" map={stoneMaps.map} roughness={0.76} />
         </mesh>
-        <pointLight position={[0, 3.6, -10.5]} color="#4d689e" intensity={18} distance={26} />
 
         {/* Stone Tile Rooftop Terrace Slab + Architectural Parapet Skirt */}
         <mesh position={[0, 0.08, 0]} receiveShadow>
@@ -1470,7 +1457,6 @@ export const PersonaWorlds: React.FC = () => {
               </mesh>
             </group>
           ))}
-          <pointLight position={[1.1, 0.4, -0.8]} color="#ffba6b" intensity={12} distance={10} />
         </group>
 
         {/* Continuous 3-Sided Perimeter Stone Parapet Curb, Steel-Post Glass Balustrade & Planter Troughs */}
@@ -1570,13 +1556,6 @@ export const PersonaWorlds: React.FC = () => {
               roughness={0.6}
             />
           </instancedMesh>
-          <pointLight
-            ref={fireGlowRef}
-            position={[0, 0.65, 0]}
-            color="#ff8538"
-            intensity={fireStoked ? 24 : 14}
-            distance={16}
-          />
         </group>
 
         {/* Primary Crafted Outdoor Lounge Sofa (deep charcoal-taupe woven linen — zero highlight blowout) */}
@@ -1732,7 +1711,6 @@ export const PersonaWorlds: React.FC = () => {
           />
         </group>
 
-        <pointLight position={[2.4, 4.6, 2.5]} color={PALETTE.cobalt} intensity={14} distance={20} />
       </group>
 
       {/* =================================================================== */}
@@ -1777,12 +1755,6 @@ export const PersonaWorlds: React.FC = () => {
         <mesh position={[0.15, 2.15, -2.9]} material={screenWashMaterial}>
           <planeGeometry args={[5.24, 2.2]} />
         </mesh>
-        <pointLight
-          position={[0.15, 2.25, -2.4]}
-          color="#d99b52"
-          intensity={cinemaDim ? 10 : 16}
-          distance={8}
-        />
 
         {/* Left Architectural Slatted Timber Gallery Wall + Framed Acoustic Art + Warm Sconce */}
         {/* Replaces the old dark blank column with warm lived-in architecture */}
@@ -1808,12 +1780,6 @@ export const PersonaWorlds: React.FC = () => {
               toneMapped={false}
             />
           </mesh>
-          <pointLight
-            position={[1.1, 0.5, -0.4]}
-            color="#ffba6b"
-            intensity={cinemaDim ? 11 : 19}
-            distance={11}
-          />
         </group>
 
         {/* Left Rear Framed Linen Acoustic Bas-Relief Art Piece + Brass Gallery Picture Light */}
@@ -2033,18 +1999,6 @@ export const PersonaWorlds: React.FC = () => {
         </group>
 
         {/* Balanced Screen Glow + Interactive Lounge Reading Wash */}
-        <pointLight
-          position={[0.15, 3.6, -0.6]}
-          color="#9ebde8"
-          intensity={cinemaDim ? 16 : 9}
-          distance={18}
-        />
-        <pointLight
-          position={[2.8, 2.3, 1.5]}
-          color={PALETTE.sodium}
-          intensity={cinemaDim ? 12 : 24}
-          distance={18}
-        />
       </group>
     </group>
   );

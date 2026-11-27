@@ -326,23 +326,7 @@ export const SilenceTunnel: React.FC<SilenceTunnelProps> = ({ quality }) => {
         </mesh>
       </group>
 
-      {/* Grazing Zenith Crown Spot + Warm Gallery Approach Fill */}
-      <spotLight
-        ref={zenithLightRef}
-        position={[0, 10.2, 11.4]}
-        angle={0.58}
-        penumbra={0.85}
-        intensity={34}
-        distance={26}
-        color={PALETTE.bone}
-      />
-      <pointLight
-        ref={galleryFillRef}
-        position={[0, 4.2, 11.8]}
-        intensity={16}
-        distance={22}
-        color="#d9e4fb"
-      />
+      {/* Illumination handled by constant-count global StationLightRig (zero mid-scroll shader recompiles) */}
     </group>
   );
 };

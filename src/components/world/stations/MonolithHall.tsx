@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useEffect } from 'react';
+import React, { useMemo, useRef, useEffect, Suspense } from 'react';
 import { useFrame, ThreeEvent } from '@react-three/fiber';
 import { MeshReflectorMaterial, ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
@@ -12,6 +12,7 @@ import { WorldText } from '../WorldText';
 import { LightShaft } from '../LightShaft';
 import { BlobShadow } from '../BlobShadow';
 import { TransducerModel } from '../../3d/TransducerModel';
+import { BlenderReferenceDuo, BlenderArcBar } from '../../3d/BlenderAssets';
 import { getRoundedBoxGeometry } from '../../3d/speakerGeometries';
 import {
   getStoneConcreteMaps,
@@ -513,8 +514,8 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
         </group>
       </group>
 
-      {/* Grounded Architectural Contact Shadows across all 3 Flagship Bays */}
-      {quality !== 'low' && (
+      {/* Grounded Architectural Contact Shadows across all 3 Flagship Bays (High-tier dedicated GPUs only) */}
+      {QUALITY_PRESETS[quality].contactShadows && (
         <ContactShadows
           position={[0, 0.02, -1.2]}
           opacity={0.55}
@@ -577,7 +578,7 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
           />
         </mesh>
 
-        {/* Matched L/R ALPHA Reference Duo Monitors on Brushed Metal Isolation Plinths */}
+        {/* Matched L/R ALPHA Reference Duo Monitors (Blender 5.3 GLB — slashes Flagship draw calls by ~90) */}
         {[-0.74, 0.74].map((dx, di) => (
           <group
             key={`flagship-duo-${di}`}
@@ -593,17 +594,13 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
                 roughness={0.24}
               />
             </mesh>
-            <TransducerModel
-              productId="alpha-studio-duo"
-              finish="brass"
-              grilleMaterial="ribbed"
-              formFactor="monolith"
-              scale={0.84}
-              position={[0, 0.96, 0]}
-              frequency={frequency}
-              soundEnabled={soundEnabled}
-              isReducedMotion={world.reduced}
-            />
+            <Suspense fallback={null}>
+              <BlenderReferenceDuo
+                finish="brass"
+                scale={1.18}
+                position={[0, 0.06, 0]}
+              />
+            </Suspense>
           </group>
         ))}
       </group>
@@ -672,35 +669,17 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
           />
         </mesh>
 
-        {/* ALPHA Arc Cinema Bar (Actual 3.25:0.54:0.68 Soundbar Proportions Preserved) */}
-        <TransducerModel
-          productId="alpha-arc-atmos"
-          finish="carbon"
-          grilleMaterial="anodized"
-          formFactor="soundbar"
-          scale={0.98}
-          position={[0, 1.07, 0.06]}
-          frequency={frequency}
-          soundEnabled={soundEnabled}
-          isReducedMotion={world.reduced}
-        />
+        {/* ALPHA Arc Cinema Bar (Blender 5.3 GLB — slashes Flagship draw calls by ~45) */}
+        <Suspense fallback={null}>
+          <BlenderArcBar
+            finish="carbon"
+            scale={0.98}
+            position={[0, 0.79, 0.06]}
+          />
+        </Suspense>
       </group>
 
-      {/* Dedicated Showroom Bay Key Lights for Reference Duo & Arc Cinema Bar */}
-      <pointLight
-        ref={duoKeyLightRef}
-        position={[-4.6, 3.8, 1.1]}
-        intensity={24}
-        distance={14}
-        color="#fff2de"
-      />
-      <pointLight
-        ref={arcKeyLightRef}
-        position={[4.85, 3.6, 1.1]}
-        intensity={24}
-        distance={14}
-        color="#eef4ff"
-      />
+      {/* Bay & product illumination handled by constant-count global StationLightRig */}
 
       {/* Subtle Low-Contrast Architectural Wall Relief (never collides with foreground typography) */}
       <group ref={backdropTextRef}>
@@ -721,48 +700,6 @@ export const MonolithHall: React.FC<MonolithHallProps> = ({
         scale={[2.6, 1.35, 2.6]}
         color={PALETTE.bone}
         intensity={0.14}
-      />
-
-      {/* Premium 4-Point Product Lighting Rig */}
-      {/* 1. Controlled Warm Key SpotLight */}
-      <spotLight
-        ref={keyLightRef}
-        position={[4.8, 9.6, 8.2]}
-        angle={0.52}
-        penumbra={0.82}
-        intensity={66}
-        distance={36}
-        color="#fff4e4"
-      />
-      {/* 2. Soft Cool-Bone Front Fill Light (reveals baffle machining, phase plug & woofer cone on Frame 1) */}
-      <pointLight
-        ref={fillLightRef}
-        position={[-4.8, 3.6, 7.6]}
-        intensity={32}
-        distance={24}
-        color="#dce7ff"
-      />
-      {/* 3. Lower Front Modeling Uplight */}
-      <pointLight
-        position={[1.4, 1.65, 5.8]}
-        intensity={22}
-        distance={16}
-        color={PALETTE.bone}
-      />
-      {/* 4. Sculpted Dual Back-Rim Lights (Cobalt Left + Warm Sodium Right) */}
-      <pointLight
-        ref={rimLeftRef}
-        position={[-4.8, 4.6, -4.4]}
-        intensity={28}
-        distance={24}
-        color={PALETTE.cobalt}
-      />
-      <pointLight
-        ref={rimRightRef}
-        position={[4.8, 4.2, -4.4]}
-        intensity={30}
-        distance={24}
-        color={PALETTE.sodium}
       />
     </group>
   );

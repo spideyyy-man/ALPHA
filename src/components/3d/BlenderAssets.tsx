@@ -5,18 +5,8 @@ import { MaterialFinish } from '../../types';
 import { FINISH_CONFIGS } from '../../data/productData';
 import { getCoastalGraniteMaps, getStoneConcreteMaps, getWoodGrainMaps } from '../../world/materials/acousticTextures';
 
-// Preload all Blender 5.3 authored GLB assets once at module load
-useGLTF.preload('/models/monolith_01.glb');
-useGLTF.preload('/models/reference_duo.glb');
-useGLTF.preload('/models/arc_cinema_bar.glb');
-useGLTF.preload('/models/nomad_pro.glb');
-useGLTF.preload('/models/pulse_go.glb');
-useGLTF.preload('/models/titan_800.glb');
-useGLTF.preload('/models/terra_sub.glb');
-useGLTF.preload('/models/iso_dock.glb');
-useGLTF.preload('/models/lounge_chair.glb');
-useGLTF.preload('/models/basalt_cluster.glb');
-useGLTF.preload('/models/planter_urn.glb');
+// Lazy-load Blender 5.3 GLB assets on demand per station (no Frame-1 11-model preload stampede)
+// Three.js caches each GLB permanently after first load.
 
 interface BlenderProductProps {
   finish?: MaterialFinish;

@@ -13,8 +13,9 @@ import {
   stepQualityDown,
   stepQualityUp,
 } from '../../world/quality';
-import { StudioViewPreset } from '../../world/journey';
+import { StationId, StudioViewPreset } from '../../world/journey';
 import { CameraDirector } from './CameraDirector';
+import { StationLightRig } from './StationLightRig';
 import { AcousticDust } from './AcousticDust';
 import { AudioDriver } from './AudioDriver';
 import { DebugStats } from './DebugStats';
@@ -31,6 +32,7 @@ import {
 } from '../../types';
 
 interface WorldCanvasProps {
+  activeStation: StationId;
   finish: MaterialFinish;
   grilleMaterial: AcousticGrilleMaterial;
   formFactor: SpeakerFormFactor;
@@ -171,6 +173,7 @@ const DragMomentumDriver: React.FC<{
 };
 
 export const WorldCanvas: React.FC<WorldCanvasProps> = ({
+  activeStation,
   finish,
   grilleMaterial,
   formFactor,
@@ -207,6 +210,29 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
 
   const dpr = QUALITY_PRESETS[quality].dpr;
   const canDragModel = isFocusActive || world.station === 'atelier';
+
+  const [visited, setVisited] = useState<Record<StationId, boolean>>({
+    silence: true,
+    monolith: true,
+    worlds: false,
+    exhibition: false,
+    atelier: false,
+  });
+
+  useEffect(() => {
+    setVisited((prev) =>
+      prev[activeStation] ? prev : { ...prev, [activeStation]: true }
+    );
+  }, [activeStation]);
+
+  // Also ensure Exhibition stays mounted if product focus is active
+  useEffect(() => {
+    if (isFocusActive) {
+      setVisited((prev) =>
+        prev.exhibition ? prev : { ...prev, exhibition: true }
+      );
+    }
+  }, [isFocusActive]);
 
   const activePointerIdRef = useRef<number | null>(null);
 
@@ -274,6 +300,7 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
         <fog attach="fog" args={[PALETTE.ink, 28, 112]} />
 
         <PerformanceMonitor
+          flipflops={3}
           onDecline={() => setQuality((prev) => stepQualityDown(prev))}
           onIncline={() => setQuality((prev) => stepQualityUp(prev, maxTier))}
         />
@@ -301,6 +328,9 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
           color={PALETTE.cobalt}
         />
 
+        {/* Constant-count global architectural light rig (zero mid-scroll shader recompiles) */}
+        <StationLightRig />
+
         {/* CC0 Poly Haven 1K Studio HDRI IBL (independent Suspense so WebGL renders frame 1) */}
         <Suspense fallback={null}>
           <Environment
@@ -313,40 +343,54 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
         <AtmosphericHorizon quality={quality} />
         <AcousticDust quality={quality} />
 
-        {/* Act 01 & 02: Luminous Architectural Sanctuary & Flagship Monolith Hall */}
+        {/* Act 01 & 02: Silence & Flagship Showroom (stay cached once visited, culled via internal visibility) */}
         <SilenceTunnel quality={quality} />
-        <MonolithHall
-          quality={quality}
-          soundEnabled={soundEnabled}
-          frequency={frequency}
-        />
+        <Suspense fallback={null}>
+          <MonolithHall
+            quality={quality}
+            soundEnabled={soundEnabled}
+            frequency={frequency}
+          />
+        </Suspense>
 
-        {/* Act 03: Four Physically Grounded Human Habitats */}
-        <PersonaWorlds />
+        {/* Act 03: Lazy-mount Persona Worlds on first visit, keep cached for smooth reverse scroll */}
+        {visited.worlds && (
+          <Suspense fallback={null}>
+            <PersonaWorlds />
+          </Suspense>
+        )}
 
-        {/* Act 04: Dynamic Sound Plaza Product Exhibition Carousel */}
-        <Exhibition
-          activeCategory={activeCategory}
-          currentExhibit={currentExhibit}
-          focusedIndex={focusedIndex}
-          focusFinish={focusFinish}
-          focusCutaway={focusCutaway}
-          onFocusProduct={onFocusProduct}
-          onSelectExhibit={onSelectExhibit}
-          dragRotationRef={dragRotationRef}
-        />
+        {/* Act 04: Lazy-mount Sound Plaza on first visit or product focus, keep cached */}
+        {(visited.exhibition || isFocusActive) && (
+          <Suspense fallback={null}>
+            <Exhibition
+              activeCategory={activeCategory}
+              currentExhibit={currentExhibit}
+              focusedIndex={focusedIndex}
+              focusFinish={focusFinish}
+              focusCutaway={focusCutaway}
+              onFocusProduct={onFocusProduct}
+              onSelectExhibit={onSelectExhibit}
+              dragRotationRef={dragRotationRef}
+            />
+          </Suspense>
+        )}
 
-        {/* Act 05: Signature Bespoke Product-Design Studio */}
-        <Atelier
-          quality={quality}
-          formFactor={formFactor}
-          finish={finish}
-          grilleMaterial={grilleMaterial}
-          studioView={studioView}
-          soundEnabled={soundEnabled}
-          onSelectFinish={onSelectFinish}
-          dragRotationRef={dragRotationRef}
-        />
+        {/* Act 05: Lazy-mount Bespoke Studio on first visit, keep cached */}
+        {visited.atelier && (
+          <Suspense fallback={null}>
+            <Atelier
+              quality={quality}
+              formFactor={formFactor}
+              finish={finish}
+              grilleMaterial={grilleMaterial}
+              studioView={studioView}
+              soundEnabled={soundEnabled}
+              onSelectFinish={onSelectFinish}
+              dragRotationRef={dragRotationRef}
+            />
+          </Suspense>
+        )}
       </Canvas>
     </div>
   );

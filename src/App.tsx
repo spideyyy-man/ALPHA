@@ -155,7 +155,6 @@ export default function App() {
 
   const syncStateFromProgress = useCallback((p: number) => {
     world.progress = p;
-    document.documentElement.style.setProperty('--journey', String(p));
 
     const nextStation = stationAt(p);
     if (nextStation !== stationRef.current) {
@@ -393,13 +392,11 @@ export default function App() {
               {
                 yPercent: isWeight ? 115 : 102,
                 rotateX: isWeight ? -44 : -28,
-                filter: 'blur(5px)',
                 opacity: 0,
               },
               {
                 yPercent: 0,
                 rotateX: 0,
-                filter: 'blur(0px)',
                 opacity: 1,
                 duration: isWeight ? 0.028 : 0.02,
                 stagger: isWeight ? 0.005 : 0.0035,
@@ -567,6 +564,7 @@ export default function App() {
       {/* 3D Resonance World Canvas */}
       {mode === 'immersive' && (
         <WorldCanvas
+          activeStation={station}
           finish={finish}
           grilleMaterial={grilleMaterial}
           formFactor={formFactor}

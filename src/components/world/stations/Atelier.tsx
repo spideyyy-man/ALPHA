@@ -2,7 +2,6 @@ import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { useFrame, ThreeEvent } from '@react-three/fiber';
 import { MeshReflectorMaterial } from '@react-three/drei';
 import * as THREE from 'three';
-import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import {
   AcousticGrilleMaterial,
   MaterialFinish,
@@ -30,8 +29,6 @@ interface AtelierProps {
   onSelectFinish: (finish: MaterialFinish) => void;
   dragRotationRef: React.MutableRefObject<{ x: number; y: number }>;
 }
-
-let rectLightsInited = false;
 
 /**
  * ACT 05 — BESPOKE STUDIO: SIGNATURE PRODUCT-DESIGN LABORATORY
@@ -116,10 +113,6 @@ export const Atelier: React.FC<AtelierProps> = ({
   );
 
   useEffect(() => {
-    if (!rectLightsInited) {
-      RectAreaLightUniformsLib.init();
-      rectLightsInited = true;
-    }
     return () => {
       coveMaterial.dispose();
     };
@@ -340,56 +333,7 @@ export const Atelier: React.FC<AtelierProps> = ({
         />
       </mesh>
 
-      {/* Sculpted Studio Multi-Point Lighting Rig */}
-      <spotLight
-        ref={keySpotRef}
-        position={[2.4, 7.2, 5.4]}
-        angle={0.55}
-        penumbra={0.85}
-        intensity={58}
-        distance={24}
-        color="#fff5e6"
-      />
-      <pointLight
-        position={[-1.4, 2.3, 5.2]}
-        intensity={26}
-        distance={16}
-        color="#e2ebfc"
-      />
-      {/* Rear-side rim illumination so Rear I/O view and chamfered edges gleam */}
-      <pointLight
-        position={[-2.2, 2.8, -4.6]}
-        intensity={24}
-        distance={16}
-        color="#c6d8fa"
-      />
-      <pointLight
-        ref={accentLightRef}
-        position={[3.2, 2.6, 2.4]}
-        intensity={20}
-        distance={16}
-        color={activeFinishCfg.ringColor}
-      />
-      {quality !== 'low' && (
-        <>
-          <rectAreaLight
-            width={4.6}
-            height={3.2}
-            intensity={4.2}
-            color={activeFinishCfg.ringColor}
-            position={[-4.2, 3.2, 3.6]}
-            rotation={[0, 0.72, 0]}
-          />
-          <rectAreaLight
-            width={4.6}
-            height={3.2}
-            intensity={3.8}
-            color={PALETTE.bone}
-            position={[4.2, 3.4, 3.6]}
-            rotation={[0, -0.72, 0]}
-          />
-        </>
-      )}
+      {/* Studio illumination handled by constant-count global StationLightRig + Studio HDRI */}
 
       {/* Configured Hero Turntable Speaker Stage (coordinated transition on model/configuration change) */}
       <group ref={modelStageRef}>
