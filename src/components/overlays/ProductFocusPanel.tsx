@@ -67,12 +67,13 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
   onConfigureInAtelier,
   onCycleProduct,
   onClose,
-  autoReturnDelayMs = 1400,
+  autoReturnDelayMs = 1800,
 }) => {
   const [autoReturning, setAutoReturning] = useState(false);
   const exitTimerRef = useRef<number | null>(null);
   const hoveringControlRef = useRef(false);
   const hasEnteredZoneRef = useRef(false);
+  const openedAtRef = useRef<number>(0);
 
   const cancelAutoReturn = useCallback(() => {
     if (exitTimerRef.current !== null) {
@@ -84,6 +85,7 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
 
   const scheduleAutoReturn = useCallback(() => {
     if (hoveringControlRef.current || exitTimerRef.current !== null) return;
+    if (performance.now() - openedAtRef.current < 900) return;
     setAutoReturning(true);
     exitTimerRef.current = window.setTimeout(() => {
       exitTimerRef.current = null;
@@ -100,6 +102,7 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
       return;
     }
 
+    openedAtRef.current = performance.now();
     window.lenis?.stop();
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -114,7 +117,12 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
       }
     };
 
-    // Desktop fine-pointer automatic return when pointer exits dedicated inspection area
+    const onPointerDown = () => {
+      openedAtRef.current = performance.now();
+      cancelAutoReturn();
+    };
+
+    // Desktop fine-pointer controlled auto-return when pointer exits the dedicated inspection area
     const canHover =
       typeof window !== 'undefined' &&
       window.matchMedia &&
@@ -128,12 +136,13 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
       }
       const w = window.innerWidth;
       const h = window.innerHeight;
-      // Dedicated inspection zone: central 3D product stage + right inspection drawer (outer 7% left/top/bottom margin triggers return)
+      // Dedicated inspection zone covers 3D product stage, top-left control bar, and right drawer;
+      // only leaving to the far outer exit margin (top nav bar < 48px or extreme left/bottom edge) arms return
       const insideZone =
-        e.clientX >= w * 0.08 &&
-        e.clientX <= w * 0.99 &&
-        e.clientY >= 64 &&
-        e.clientY <= h - 28;
+        e.clientX >= 18 &&
+        e.clientX <= w - 8 &&
+        e.clientY >= 48 &&
+        e.clientY <= h - 14;
 
       if (insideZone) {
         hasEnteredZoneRef.current = true;
@@ -151,11 +160,13 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
     };
 
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
     document.documentElement.addEventListener('mouseleave', onDocMouseLeave);
     return () => {
       cancelAutoReturn();
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       document.documentElement.removeEventListener('mouseleave', onDocMouseLeave);
       window.lenis?.start();

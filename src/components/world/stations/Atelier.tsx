@@ -50,6 +50,7 @@ export const Atelier: React.FC<AtelierProps> = ({
   const groupRef = useRef<THREE.Group>(null);
   const modelStageRef = useRef<THREE.Group>(null);
   const sampleRefs = useRef<(THREE.Group | null)[]>([]);
+  const ticksMeshRef = useRef<THREE.InstancedMesh>(null);
   const keySpotRef = useRef<THREE.SpotLight>(null);
   const accentLightRef = useRef<THREE.PointLight>(null);
   const ringMatRef = useRef<THREE.MeshStandardMaterial>(null);
@@ -112,6 +113,28 @@ export const Atelier: React.FC<AtelierProps> = ({
     () => Array.from({ length: 24 }, (_, i) => (i / 24) * Math.PI * 2),
     []
   );
+
+  // Populate 24 calibrated turntable degree ticks in 1 GPU draw call
+  useEffect(() => {
+    if (!ticksMeshRef.current) return;
+    const dummy = new THREE.Object3D();
+    const cMajor = new THREE.Color(PALETTE.sodium);
+    const cMinor = new THREE.Color('#687182');
+    for (let i = 0; i < degreeTicks.length; i++) {
+      const ang = degreeTicks[i];
+      const major = i % 6 === 0;
+      dummy.position.set(Math.sin(ang) * 2.34, 0.115, Math.cos(ang) * 2.34);
+      dummy.rotation.set(0, ang, 0);
+      dummy.scale.set(major ? 0.025 : 0.012, 0.008, major ? 0.14 : 0.075);
+      dummy.updateMatrix();
+      ticksMeshRef.current.setMatrixAt(i, dummy.matrix);
+      ticksMeshRef.current.setColorAt(i, major ? cMajor : cMinor);
+    }
+    ticksMeshRef.current.instanceMatrix.needsUpdate = true;
+    if (ticksMeshRef.current.instanceColor) {
+      ticksMeshRef.current.instanceColor.needsUpdate = true;
+    }
+  }, [degreeTicks]);
 
   useEffect(() => {
     return () => {
@@ -275,21 +298,11 @@ export const Atelier: React.FC<AtelierProps> = ({
         />
       </mesh>
 
-      {/* Calibrated Degree Measurement Ticks Around Turntable Ring */}
-      {degreeTicks.map((ang, i) => (
-        <mesh
-          key={`tick-${i}`}
-          position={[Math.sin(ang) * 2.34, 0.115, Math.cos(ang) * 2.34]}
-          rotation={[0, ang, 0]}
-        >
-          <boxGeometry args={[i % 6 === 0 ? 0.025 : 0.012, 0.008, i % 6 === 0 ? 0.14 : 0.075]} />
-          <meshStandardMaterial
-            color={i % 6 === 0 ? PALETTE.sodium : '#687182'}
-            emissive={i % 6 === 0 ? PALETTE.sodium : '#000000'}
-            emissiveIntensity={i % 6 === 0 ? 0.7 : 0}
-          />
-        </mesh>
-      ))}
+      {/* Calibrated Degree Measurement Ticks Around Turntable Ring (1 Instanced Draw Call) */}
+      <instancedMesh ref={ticksMeshRef} args={[undefined, undefined, degreeTicks.length]}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" metalness={0.75} roughness={0.28} />
+      </instancedMesh>
 
       {/* Outer Hairline Studio Floor Measurement Ring */}
       <mesh position={[0, 0.035, 0]} rotation={[Math.PI / 2, 0, 0]}>
@@ -412,13 +425,11 @@ export const Atelier: React.FC<AtelierProps> = ({
                 castShadow
                 receiveShadow
               >
-                <meshPhysicalMaterial
+                <meshStandardMaterial
                   color={f.chassisColor}
                   metalness={f.metalness}
                   roughness={Math.max(0.16, f.roughness - 0.04)}
-                  clearcoat={0.48}
-                  clearcoatRoughness={0.2}
-                  envMapIntensity={isSelected ? 2.1 : isHovered ? 1.75 : 1.35}
+                  envMapIntensity={isSelected ? 2.0 : isHovered ? 1.65 : 1.3}
                   normalMap={brushedNormal}
                   normalScale={normalScale}
                   emissive={f.ringColor}
@@ -429,11 +440,10 @@ export const Atelier: React.FC<AtelierProps> = ({
               {/* Turned Solid Anodized Swatch Disc Inset on Front Face */}
               <mesh position={[0, 0.12, 0.115]} rotation={[Math.PI / 2, 0, 0]}>
                 <cylinderGeometry args={[0.24, 0.24, 0.03, 32]} />
-                <meshPhysicalMaterial
+                <meshStandardMaterial
                   color={f.primaryColor}
                   metalness={Math.min(1, f.metalness + 0.08)}
-                  roughness={Math.max(0.12, f.roughness - 0.08)}
-                  clearcoat={0.6}
+                  roughness={Math.max(0.14, f.roughness - 0.08)}
                   normalMap={brushedNormal}
                 />
               </mesh>
